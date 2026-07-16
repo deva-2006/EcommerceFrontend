@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .toggle { display:flex; gap:8px; margin-bottom:16px; }
+    .toggle button { flex:1; padding:8px; }
+    .toggle button.active { background:#333; color:#fff; }
+  </style>
+</head>
+<body>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>Login</h2>
+    <button id="themeToggle" class="secondary">Dark mode</button>
+  </div>
+
+  <div class="toggle">
+    <button id="customerTab" class="active">Customer Login</button>
+    <button id="adminTab">Admin Login</button>
+  </div>
+
+  <input type="email" id="email" placeholder="Email" />
+  <input type="password" id="password" placeholder="Password" />
+  <button id="loginBtn">Log In</button>
+  <p id="msg"></p>
+  <p id="signupLink">No account? <a href="/signup.html">Sign up</a></p>
+
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

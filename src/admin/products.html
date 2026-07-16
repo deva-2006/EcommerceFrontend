@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin - Products</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>body { max-width: 800px; } input,textarea { width:100%; padding:6px; margin:4px 0; box-sizing:border-box; }</style>
+</head>
+<body>
+  <div id="navbar"></div>
+  <div id="loader"></div>
+  <h2>Manage Products</h2>
+
+  <h3>Create Product</h3>
+  <input id="name" placeholder="Name" />
+  <textarea id="description" placeholder="Description" rows="2"></textarea>
+  <input id="category" placeholder="Category" />
+  <input id="price" type="number" placeholder="Price" />
+  <input id="imageFile" type="file" accept="image/*" />
+  <p id="uploadStatus"></p>
+  <button id="createBtn">Create Product</button>
+  <p id="createMsg"></p>
+
+  <h3>Existing Products</h3>
+  <div id="productList"></div>
+  <p id="listMsg"></p>
+
+  <script type="module" src="/js/admin-products.js"></script>
+</body>
+</html>

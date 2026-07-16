@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Checkout</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>body { max-width: 600px; } textarea { width:100%; padding:8px; margin:8px 0; box-sizing:border-box; }</style>
+</head>
+<body>
+  <div id="navbar"></div>
+  <div id="loader"></div>
+  <h2>Checkout</h2>
+
+  <div id="orderForm">
+    <textarea id="shippingAddress" rows="3" placeholder="Shipping address"></textarea>
+    <select id="paymentMethod">
+      <option value="CREDIT_CARD">Credit Card</option>
+      <option value="UPI">UPI</option>
+      <option value="DEBIT_CARD">Debit Card</option>
+    </select>
+    <button id="placeOrderBtn">Place Order</button>
+  </div>
+
+  <div id="paymentSection" style="display:none;">
+    <p id="orderSummary"></p>
+    <button id="simulatePaymentBtn">Simulate Payment</button>
+  </div>
+
+  <p id="msg"></p>
+
+  <script type="module" src="/js/checkout.js"></script>
+</body>
+</html>

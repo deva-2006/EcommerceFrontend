@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script>
+    // Apply theme before first paint — avoids light-mode flash on load
+    document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");
+  </script>
+</head>
+<body class="wide">
+  <div id="navbar"></div>
+  <div id="loader"></div>
+
+  <div class="section-header" style="margin-top: 8px;">
+    <div>
+      <h2 style="margin-bottom: 2px;">Dashboard</h2>
+      <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Store overview &amp; performance</p>
+    </div>
+    <button id="refreshBtn" class="secondary">↻ Refresh</button>
+  </div>
+
+  <!-- Stat cards -->
+  <div id="statSkeleton" class="skeleton-stat-grid">
+    <div class="skeleton skeleton-stat-card"></div>
+    <div class="skeleton skeleton-stat-card"></div>
+    <div class="skeleton skeleton-stat-card"></div>
+    <div class="skeleton skeleton-stat-card"></div>
+  </div>
+  <div id="statGrid" class="stat-grid" style="display:none;"></div>
+
+  <div class="dash-grid">
+    <!-- Left column -->
+    <div>
+      <div class="panel">
+        <div class="section-header" style="margin-top: 0;">
+          <h3>Recent Orders</h3>
+          <a href="/admin/orders.html">View all →</a>
+        </div>
+        <div id="recentOrdersWrap">
+          <div class="skeleton skeleton-row"></div>
+          <div class="skeleton skeleton-row"></div>
+          <div class="skeleton skeleton-row"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div>
+      <div class="panel" style="margin-bottom: 20px;">
+        <h3>Orders by Status</h3>
+        <div id="statusChart">
+          <div class="skeleton skeleton-line" style="width: 100%;"></div>
+          <div class="skeleton skeleton-line" style="width: 90%;"></div>
+          <div class="skeleton skeleton-line" style="width: 70%;"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Low Stock Alerts</h3>
+        <div id="lowStockList">
+          <div class="skeleton skeleton-line" style="width: 100%;"></div>
+          <div class="skeleton skeleton-line" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/admin-dashboard.js"></script>
+</body>
+</html>

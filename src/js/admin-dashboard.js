@@ -1,0 +1,242 @@
+import "./admin-common.js";
+import api from "./api.js";
+import { showToast } from "../components/toast.js";
+
+const STATUS_ORDER = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
+const STATUS_COLOR = {
+  PENDING: "#f59e0b",
+  CONFIRMED: "#2563eb",
+  SHIPPED: "#8b5cf6",
+  DELIVERED: "#16a34a",
+  CANCELLED: "#dc2626",
+  REFUNDED: "#6b7280",
+};
+const REVENUE_STATUSES = new Set(["CONFIRMED", "SHIPPED", "DELIVERED"]);
+const LOW_STOCK_THRESHOLD = 10;
+const CRITICAL_STOCK_THRESHOLD = 3;
+
+const statSkeleton = document.getElementById("statSkeleton");
+const statGrid = document.getElementById("statGrid");
+const recentOrdersWrap = document.getElementById("recentOrdersWrap");
+const statusChart = document.getElementById("statusChart");
+const lowStockList = document.getElementById("lowStockList");
+const dashGrid = document.querySelector(".dash-grid");
+
+function fmtCurrency(n) {
+  return `₹${Math.round(n).toLocaleString("en-IN")}`;
+}
+
+function badgeClass(status) {
+  return `badge badge-${status.toLowerCase()}`;
+}
+
+// ---- Count-up animation for numbers (plain integers or currency) ----
+function animateCount(el, target, { prefix = "", duration = 900 } = {}) {
+  const start = 0;
+  const startTime = performance.now();
+  el.setAttribute("data-counting", "true");
+
+  function tick(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3); // ease-out-cubic
+    const value = Math.round(start + (target - start) * eased);
+    el.textContent = prefix ? `${prefix}${value.toLocaleString("en-IN")}` : value.toLocaleString("en-IN");
+    if (progress < 1) requestAnimationFrame(tick);
+    else el.removeAttribute("data-counting");
+  }
+  requestAnimationFrame(tick);
+}
+
+function statCard({ id, label, target, color, iconPath, sub, isCurrency }) {
+  return `
+    <div class="stat-card" style="--stat-color: ${color}">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg></div>
+      <p class="stat-label">${label}</p>
+      <p class="stat-value" id="${id}" data-target="${target}" data-currency="${isCurrency ? 1 : 0}">0</p>
+      ${sub ? `<p class="stat-sub">${sub}</p>` : ""}
+    </div>`;
+}
+
+const ICONS = {
+  revenue: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  pending: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  confirmed: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/>',
+  products: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+};
+
+async function loadDashboard() {
+  try {
+    const [ordersRes, productsRes, inventoryRes] = await Promise.all([
+      api.get("/orders/all").catch(() => ({ data: [] })),
+      api.get("/products").catch(() => ({ data: [] })),
+      api.get("/inventory").catch(() => ({ data: [] })),
+    ]);
+
+    const orders = ordersRes.data || [];
+    const products = productsRes.data || [];
+    const inventory = inventoryRes.data || [];
+
+    renderStats(orders, products);
+    renderStatusChart(orders);
+    renderRecentOrders(orders);
+    renderLowStock(inventory, products);
+
+    dashGrid?.classList.add("animate-in");
+  } catch (err) {
+    showToast("Failed to load dashboard data.", "error");
+  }
+}
+
+function renderStats(orders, products) {
+  const revenue = orders
+    .filter((o) => REVENUE_STATUSES.has(o.status))
+    .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+
+  const pending = orders.filter((o) => o.status === "PENDING").length;
+  const confirmed = orders.filter((o) => o.status === "CONFIRMED").length;
+  const paidCount = orders.filter((o) => REVENUE_STATUSES.has(o.status)).length;
+
+  statGrid.innerHTML = [
+    statCard({
+      id: "statRevenue",
+      label: "Total Revenue",
+      target: Math.round(revenue),
+      color: STATUS_COLOR.DELIVERED,
+      iconPath: ICONS.revenue,
+      sub: `from ${paidCount} paid order${paidCount === 1 ? "" : "s"}`,
+      isCurrency: true,
+    }),
+    statCard({
+      id: "statPending",
+      label: "Orders Pending",
+      target: pending,
+      color: STATUS_COLOR.PENDING,
+      iconPath: ICONS.pending,
+      sub: pending > 0 ? "needs review" : "all clear",
+    }),
+    statCard({
+      id: "statConfirmed",
+      label: "Orders Confirmed",
+      target: confirmed,
+      color: STATUS_COLOR.CONFIRMED,
+      iconPath: ICONS.confirmed,
+    }),
+    statCard({
+      id: "statProducts",
+      label: "Total Products",
+      target: products.length,
+      color: "#8b5cf6",
+      iconPath: ICONS.products,
+    }),
+  ].join("");
+
+  statSkeleton.style.display = "none";
+  statGrid.style.display = "grid";
+
+  // stagger the card entrance, then count up
+  statGrid.classList.remove("animate-in");
+  void statGrid.offsetWidth; // reflow to restart animation
+  statGrid.classList.add("animate-in");
+
+  statGrid.querySelectorAll(".stat-value").forEach((el, i) => {
+    const target = Number(el.dataset.target);
+    const isCurrency = el.dataset.currency === "1";
+    setTimeout(() => {
+      animateCount(el, target, { prefix: isCurrency ? "₹" : "", duration: 900 });
+    }, i * 70 + 150);
+  });
+}
+
+function renderStatusChart(orders) {
+  const counts = {};
+  STATUS_ORDER.forEach((s) => (counts[s] = 0));
+  orders.forEach((o) => {
+    if (counts[o.status] !== undefined) counts[o.status]++;
+  });
+  const max = Math.max(1, ...Object.values(counts));
+
+  statusChart.innerHTML = STATUS_ORDER.map((s) => `
+    <div class="bar-row">
+      <span class="bar-label">${s}</span>
+      <div class="bar-track">
+        <div class="bar-fill" style="--target-width:${(counts[s] / max) * 100}%; background:${STATUS_COLOR[s]}"></div>
+      </div>
+      <span class="bar-count">${counts[s]}</span>
+    </div>`).join("");
+
+  // trigger the width transition on next frame
+  requestAnimationFrame(() => {
+    statusChart.querySelectorAll(".bar-fill").forEach((el, i) => {
+      setTimeout(() => el.classList.add("filled"), i * 60);
+    });
+  });
+}
+
+function renderRecentOrders(orders) {
+  if (orders.length === 0) {
+    recentOrdersWrap.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📦</div>
+        <p>No orders yet.</p>
+      </div>`;
+    return;
+  }
+
+  const recent = [...orders]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 6);
+
+  recentOrdersWrap.innerHTML = `
+    <table class="data-table">
+      <thead>
+        <tr><th>Order</th><th>Total</th><th>Status</th><th>Placed</th></tr>
+      </thead>
+      <tbody>
+        ${recent.map((o) => `
+          <tr>
+            <td>${(o.orderId || "").slice(0, 8)}…</td>
+            <td>${fmtCurrency(o.totalAmount || 0)}</td>
+            <td><span class="${badgeClass(o.status)}">${o.status}</span></td>
+            <td>${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+function renderLowStock(inventory, products) {
+  const nameById = Object.fromEntries(products.map((p) => [p.productId, p.name]));
+  const low = inventory
+    .filter((i) => i.quantity <= LOW_STOCK_THRESHOLD)
+    .sort((a, b) => a.quantity - b.quantity)
+    .slice(0, 6);
+
+  if (low.length === 0) {
+    lowStockList.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✅</div>
+        <p>All stock levels healthy.</p>
+      </div>`;
+    return;
+  }
+
+  lowStockList.innerHTML = low.map((i) => `
+    <div class="low-stock-item">
+      <span>${nameById[i.productId] || i.productId.slice(0, 8)}</span>
+      <span class="stock-pill ${i.quantity <= CRITICAL_STOCK_THRESHOLD ? "critical" : ""}">${i.quantity} left</span>
+    </div>`).join("");
+}
+
+document.getElementById("refreshBtn").addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  statSkeleton.style.display = "grid";
+  statGrid.style.display = "none";
+  dashGrid?.classList.remove("animate-in");
+
+  loadDashboard().then(() => {
+    showToast("Dashboard refreshed.", "success");
+    btn.disabled = false;
+  });
+});
+
+loadDashboard();

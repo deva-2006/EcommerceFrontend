@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin - Inventory</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>body { max-width: 800px; } input { width:100px; padding:6px; margin:4px; box-sizing:border-box; }</style>
+</head>
+<body>
+  <div id="navbar"></div>
+  <div id="loader"></div>
+  <h2>Manage Inventory</h2>
+
+  <h3>Create Inventory Record</h3>
+  <input id="newProductId" placeholder="Product ID" style="width:300px;" />
+  <input id="newQuantity" type="number" placeholder="Quantity" />
+  <button id="createInvBtn">Create</button>
+  <p id="createMsg"></p>
+
+  <h3>Existing Inventory</h3>
+  <div id="inventoryList"></div>
+  <p id="listMsg"></p>
+
+  <script type="module" src="/js/admin-inventory.js"></script>
+</body>
+</html>
