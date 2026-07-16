@@ -5,19 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShopVibe — Admin Inventory</title>
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
-  <script type="module" crossorigin src="/assets/adminInventory-BrrV0EoE.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/theme-DurdcnNp.js">
-  <link rel="modulepreload" crossorigin href="/assets/loader-CCdczoS0.js">
-  <link rel="modulepreload" crossorigin href="/assets/admin-common-XvBSgCcD.js">
-  <link rel="modulepreload" crossorigin href="/assets/api-CfbUn0IC.js">
+  <script type="module" crossorigin src="/assets/adminInventory-L_Tk0wry.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/theme-BXJ1IU17.js">
+  <link rel="modulepreload" crossorigin href="/assets/api-DtN6GyGU.js">
+  <link rel="modulepreload" crossorigin href="/assets/admin-common-aY-1QDhw.js">
   <link rel="modulepreload" crossorigin href="/assets/toast-BW1tHAZE.js">
-  <link rel="stylesheet" crossorigin href="/assets/theme-Bim6HRnr.css">
+  <link rel="stylesheet" crossorigin href="/assets/theme-vV91_Y4P.css">
 </head>
 <body>
   <div id="navbar"></div>
   <div class="admin-layout">
     <aside class="admin-sidebar" id="adminSidebar">
       <div class="admin-sidebar-title">Management</div>
+      <button class="admin-sidebar-toggle" id="adminSidebarToggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        Menu
+      </button>
       <ul class="admin-nav">
         <li><a href="/admin/dashboard.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -49,6 +52,7 @@
       </ul>
     </aside>
 
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
     <main class="admin-content">
       <div class="admin-page-header">
         <div>

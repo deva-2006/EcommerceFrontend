@@ -84,12 +84,14 @@ function renderOrders(orders) {
           <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-light);">
             <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:8px;">Shipping Address</div>
             <div style="font-size:13px;line-height:1.6;color:var(--text-secondary);">
-              ${addr.name ? `<div style="font-weight:600;">${addr.name}</div>` : ""}
-              ${addr.line1 || addr.street ? `<div>${addr.line1 || addr.street}</div>` : ""}
-              ${addr.line2 ? `<div>${addr.line2}</div>` : ""}
-              ${[addr.city, addr.state, addr.pincode || addr.zip || addr.postalCode].filter(Boolean).join(", ") ? `<div>${[addr.city, addr.state, addr.pincode || addr.zip || addr.postalCode].filter(Boolean).join(", ")}</div>` : ""}
-              ${addr.country ? `<div>${addr.country}</div>` : ""}
-              ${addr.phone ? `<div style="color:var(--text-muted);">Phone: ${addr.phone}</div>` : ""}
+              ${typeof addr === "string" ? addr : `
+                ${addr.name ? `<div style="font-weight:600;">${addr.name}</div>` : ""}
+                ${addr.line1 || addr.street ? `<div>${addr.line1 || addr.street}</div>` : ""}
+                ${addr.line2 ? `<div>${addr.line2}</div>` : ""}
+                ${[addr.city, addr.state, addr.pincode || addr.zip || addr.postalCode].filter(Boolean).join(", ") ? `<div>${[addr.city, addr.state, addr.pincode || addr.zip || addr.postalCode].filter(Boolean).join(", ")}</div>` : ""}
+                ${addr.country ? `<div>${addr.country}</div>` : ""}
+                ${addr.phone ? `<div style="color:var(--text-muted);">Phone: ${addr.phone}</div>` : ""}
+              `}
             </div>
           </div>` : ""}
 

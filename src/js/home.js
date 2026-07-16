@@ -2,12 +2,12 @@ import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import { showLoader, hideLoader } from "../components/loader.js";
 import { getProductsCached } from "./api.js";
+import api from "./api.js";
 
 showLoader("loader");
 
 const listEl = document.getElementById("productList");
 const msg = document.getElementById("msg");
-const searchInput = document.getElementById("searchInput");
 
 let allProducts = [];
 let slideshowInterval = null;
@@ -31,12 +31,43 @@ function renderProductGrid(products) {
           <p class="product-card-desc">${p.description}</p>
           <div class="product-card-footer">
             <span class="product-card-price">₹${p.price}</span>
-            <a href="/product.html?id=${p.productId}" class="btn btn-primary btn-sm product-card-action">View Details</a>
+            <button class="btn btn-primary btn-sm product-card-action add-to-cart-btn" data-product-id="${p.productId}">
+              Add to Cart
+            </button>
           </div>
         </div>
       </div>`
     )
     .join("");
+
+  document.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const productId = btn.dataset.productId;
+      const originalText = btn.textContent;
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="btn-spinner"></span> Adding...';
+      btn.classList.add("btn-loading");
+
+      try {
+        await api.post("/cart", { productId, quantity: 1 });
+        btn.innerHTML = "Added ✓";
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+          btn.classList.remove("btn-loading");
+        }, 1500);
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        btn.classList.remove("btn-loading");
+        msg.textContent = err.response?.data?.message || "Failed to add to cart.";
+        msg.className = "error";
+        setTimeout(() => { msg.textContent = ""; msg.className = ""; }, 3000);
+      }
+    });
+  });
 }
 
 function filterProducts(query) {
@@ -49,10 +80,6 @@ function filterProducts(query) {
       (p.description || "").toLowerCase().includes(q)
   );
 }
-
-searchInput?.addEventListener("input", () => {
-  renderProductGrid(filterProducts(searchInput.value));
-});
 
 function initSlideshow(products) {
   const container = document.getElementById("heroSlideshow");
@@ -111,6 +138,22 @@ function initSlideshow(products) {
   });
 }
 
+function applySearchFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const q = params.get("q") || "";
+  const category = params.get("category") || "";
+  const navInput = document.getElementById("navSearchInput");
+  if (navInput) {
+    navInput.value = q;
+  }
+  let filtered = allProducts;
+  if (q) filtered = filterProducts(q);
+  if (category) filtered = filtered.filter((p) => (p.category || "").toLowerCase() === category.toLowerCase());
+  if ((q || category) && allProducts.length) {
+    renderProductGrid(filtered);
+  }
+}
+
 const [, , productsRes] = await Promise.all([
   requireAuth(),
   renderNavbar("navbar"),
@@ -121,10 +164,13 @@ hideLoader("loader");
 
 if (productsRes instanceof Error) {
   msg.textContent = "Failed to load products — check console.";
-} else if (!productsRes.data.length) {
-  msg.textContent = "No products found.";
 } else {
-  allProducts = productsRes.data;
+  allProducts = productsRes.data || [];
   renderProductGrid(allProducts);
   initSlideshow(allProducts);
+  applySearchFromUrl();
 }
+
+window.addEventListener("search", (e) => {
+  renderProductGrid(filterProducts(e.detail));
+});

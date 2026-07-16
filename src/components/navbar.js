@@ -1,5 +1,6 @@
 import { doSignOut, getAccessToken, getCachedUserAttributes } from "../js/auth.js";
 import { initTheme, toggleTheme, getTheme } from "../js/theme.js";
+import { getProductsCached } from "../js/api.js";
 
 initTheme();
 
@@ -15,6 +16,31 @@ export async function renderNavbar(containerId) {
             <span class="nav-brand-icon">S</span>
             ShopVibe
           </a>
+
+          <button class="mobile-menu-btn" id="mobileMenuBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+
+          <ul class="nav-links" id="navLinks">
+            <li class="mobile-search-row">
+              <div class="product-autocomplete">
+                <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
+                <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
+              </div>
+            </li>
+            <li><a href="/home.html">Home</a></li>
+            <li><button id="mobileThemeToggle" class="btn btn-ghost btn-sm mobile-theme-btn">${getTheme() === "dark" ? "Light" : "Dark"}</button></li>
+            <li><a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a></li>
+            <li><a href="/signup.html" class="btn btn-primary btn-sm">Sign Up</a></li>
+          </ul>
+
+          <div class="nav-search-wrapper">
+            <div class="product-autocomplete">
+              <input class="nav-search" id="navSearchInput" placeholder="Search products..." autocomplete="off" />
+              <div class="autocomplete-dropdown" id="searchAutocomplete"></div>
+            </div>
+          </div>
+
           <nav class="nav-actions">
             <button id="themeToggle" class="btn btn-ghost btn-sm">${getTheme() === "dark" ? "Light" : "Dark"}</button>
             <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
@@ -22,22 +48,45 @@ export async function renderNavbar(containerId) {
           </nav>
         </div>
       </header>`;
-    wireThemeToggle();
-    return;
+  wireThemeToggle();
+  wireGlobalSearch();
+  renderSubNav();
+
+  const unauthNavLinks = document.getElementById("navLinks");
+  const unauthToggleMobile = () => {
+    if (unauthNavLinks) unauthNavLinks.classList.toggle("open");
+  };
+
+  const unauthMobileBtn = document.getElementById("mobileMenuBtn");
+  if (unauthMobileBtn) {
+    unauthMobileBtn.addEventListener("click", unauthToggleMobile);
   }
 
-  let email = "";
-  try {
-    const attrs = await getCachedUserAttributes();
-    email = attrs.email || "";
-  } catch (err) {
-    console.error("Could not fetch user attributes:", err);
+  const mobileThemeBtn = document.getElementById("mobileThemeToggle");
+  if (mobileThemeBtn) {
+    mobileThemeBtn.addEventListener("click", () => {
+      const next = toggleTheme();
+      mobileThemeBtn.textContent = next === "dark" ? "Light" : "Dark";
+      const topBtn = document.getElementById("themeToggle");
+      if (topBtn) topBtn.textContent = next === "dark" ? "Light" : "Dark";
+    });
   }
 
-  const initial = email ? email.charAt(0).toUpperCase() : "?";
-  const path = window.location.pathname;
+  return;
+}
 
-  container.innerHTML = `
+let email = "";
+try {
+  const attrs = await getCachedUserAttributes();
+  email = attrs.email || "";
+} catch (err) {
+  console.error("Could not fetch user attributes:", err);
+}
+
+const initial = email ? email.charAt(0).toUpperCase() : "?";
+const path = window.location.pathname;
+
+container.innerHTML = `
     <header class="header">
       <div class="header-inner">
         <a href="/home.html" class="nav-brand">
@@ -50,10 +99,24 @@ export async function renderNavbar(containerId) {
         </button>
 
         <ul class="nav-links" id="navLinks">
+          <li class="mobile-search-row">
+            <div class="product-autocomplete">
+              <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
+              <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
+            </div>
+          </li>
           <li><a href="/home.html" ${path === "/home.html" ? 'class="active"' : ""}>Home</a></li>
           <li><a href="/orders.html" ${path === "/orders.html" ? 'class="active"' : ""}>Orders</a></li>
           <li><a href="/profile.html" ${path === "/profile.html" ? 'class="active"' : ""}>Profile</a></li>
+          <li><button id="mobileThemeToggle" class="btn btn-ghost btn-sm mobile-theme-btn">${getTheme() === "dark" ? "Light" : "Dark"}</button></li>
         </ul>
+
+        <div class="nav-search-wrapper">
+          <div class="product-autocomplete">
+            <input class="nav-search" id="navSearchInput" placeholder="Search products..." autocomplete="off" />
+            <div class="autocomplete-dropdown" id="searchAutocomplete"></div>
+          </div>
+        </div>
 
         <nav class="nav-actions">
           <a href="/cart.html" class="nav-cart-btn" title="Cart">
@@ -74,15 +137,31 @@ export async function renderNavbar(containerId) {
     window.location.href = "/login.html";
   });
 
-  const mobileBtn = document.getElementById("mobileMenuBtn");
   const navLinks = document.getElementById("navLinks");
-  if (mobileBtn && navLinks) {
-    mobileBtn.addEventListener("click", () => {
-      navLinks.classList.toggle("open");
+
+  const toggleMobileMenu = () => {
+    if (navLinks) navLinks.classList.toggle("open");
+  };
+
+  const mobileBtn = document.getElementById("mobileMenuBtn");
+  if (mobileBtn) {
+    mobileBtn.addEventListener("click", toggleMobileMenu);
+  }
+
+  const mobileThemeToggle = document.getElementById("mobileThemeToggle");
+  if (mobileThemeToggle) {
+    mobileThemeToggle.addEventListener("click", () => {
+      const next = toggleTheme();
+      mobileThemeToggle.textContent = next === "dark" ? "Light" : "Dark";
+      const topBtn = document.getElementById("themeToggle");
+      if (topBtn) topBtn.textContent = next === "dark" ? "Light" : "Dark";
     });
   }
 
   wireThemeToggle();
+  wireGlobalSearch();
+  renderSubNav();
+  initMobileSearch();
 }
 
 function wireThemeToggle() {
@@ -92,4 +171,305 @@ function wireThemeToggle() {
     const next = toggleTheme();
     btn.textContent = next === "dark" ? "Light" : "Dark";
   });
+}
+
+function debounce(fn, ms) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
+async function fetchProductsForAutocomplete() {
+  try {
+    const res = await getProductsCached();
+    return (res.data || []).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function renderAutocomplete(items, inputEl, dropdown) {
+  if (!items.length) {
+    dropdown.innerHTML = '<div class="autocomplete-empty">No products found</div>';
+    return;
+  }
+  dropdown.innerHTML = items.slice(0, 8).map((p, i) => `
+    <div class="autocomplete-item" data-index="${i}" data-id="${p.productId}">
+      <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name || ''}" onerror="this.src='/placeholder.svg'" />
+      <div class="autocomplete-item-info">
+        <div class="autocomplete-item-name">${p.name || ''}</div>
+        <div class="autocomplete-item-id">₹${p.price || 0}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function navigateToProduct(productId) {
+  if (productId) {
+    window.location.href = `/product.html?id=${encodeURIComponent(productId)}`;
+  }
+}
+
+function initMobileSearch() {
+  const mobileInput = document.getElementById("mobileNavSearchInput");
+  const mobileDropdown = document.getElementById("mobileSearchAutocomplete");
+  if (!mobileInput || !mobileDropdown) return;
+
+  let products = [];
+  let highlightedIndex = -1;
+
+  fetchProductsForAutocomplete().then((p) => { products = p; });
+
+  const closeDropdown = () => {
+    mobileDropdown.classList.remove("open");
+    highlightedIndex = -1;
+  };
+
+  const doSearch = () => {
+    const q = mobileInput.value.trim();
+    if (q) {
+      closeDropdown();
+      document.getElementById("mobileMenuBtn")?.click();
+      window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
+    }
+  };
+
+  const handleInput = debounce(() => {
+    const q = mobileInput.value.trim().toLowerCase();
+    if (!q || !products.length) {
+      closeDropdown();
+      return;
+    }
+    const matches = products.filter(
+      (p) =>
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q)
+    );
+    if (!matches.length) {
+      mobileDropdown.innerHTML = '<div class="autocomplete-empty">No products found</div>';
+      mobileDropdown.classList.add("open");
+      highlightedIndex = -1;
+      return;
+    }
+    renderAutocomplete(matches, mobileInput, mobileDropdown);
+    highlightedIndex = -1;
+    mobileDropdown.classList.add("open");
+  }, 200);
+
+  mobileInput.addEventListener("input", handleInput);
+
+  mobileInput.addEventListener("keydown", (e) => {
+    const items = mobileDropdown.querySelectorAll(".autocomplete-item");
+    if (e.key === "Enter") {
+      if (highlightedIndex >= 0 && items[highlightedIndex]) {
+        e.preventDefault();
+        const id = items[highlightedIndex].dataset.id;
+        closeDropdown();
+        document.getElementById("mobileMenuBtn")?.click();
+        navigateToProduct(id);
+      } else {
+        doSearch();
+      }
+      return;
+    }
+    if (!mobileDropdown.classList.contains("open") || !items.length) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      highlightedIndex = Math.min(highlightedIndex + 1, items.length - 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      highlightedIndex = Math.max(highlightedIndex - 1, 0);
+    } else if (e.key === "Escape") {
+      closeDropdown();
+      mobileInput.blur();
+      return;
+    } else {
+      return;
+    }
+
+    items.forEach((el, i) => {
+      el.classList.toggle("highlighted", i === highlightedIndex);
+    });
+    if (highlightedIndex >= 0 && items[highlightedIndex]) {
+      items[highlightedIndex].scrollIntoView({ block: "nearest" });
+    }
+  });
+
+  mobileDropdown.addEventListener("mousedown", (e) => {
+    const item = e.target.closest(".autocomplete-item");
+    if (item) {
+      e.preventDefault();
+      const id = item.dataset.id;
+      closeDropdown();
+      document.getElementById("mobileMenuBtn")?.click();
+      navigateToProduct(id);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#mobileSearchAutocomplete, #mobileNavSearchInput")) {
+      closeDropdown();
+    }
+  });
+}
+
+function wireGlobalSearch() {
+  const input = document.getElementById("navSearchInput");
+  const dropdown = document.getElementById("searchAutocomplete");
+  if (!input || !dropdown) return;
+
+  const isHome = window.location.pathname === "/home.html";
+
+  if (isHome) {
+    input.value = new URLSearchParams(window.location.search).get("q") || "";
+    input.addEventListener("input", () => {
+      const q = input.value.trim();
+      const url = q ? `/home.html?q=${encodeURIComponent(q)}` : "/home.html";
+      window.history.replaceState(null, "", url);
+      window.dispatchEvent(new CustomEvent("search", { detail: q }));
+    });
+  } else {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !dropdown.classList.contains("open")) {
+        const q = input.value.trim();
+        if (q) {
+          window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
+        }
+      }
+    });
+  }
+
+  let products = [];
+  let highlightedIndex = -1;
+
+  fetchProductsForAutocomplete().then((p) => { products = p; });
+
+  const closeDropdown = () => {
+    dropdown.classList.remove("open");
+    highlightedIndex = -1;
+  };
+
+  const handleInput = debounce(() => {
+    const q = input.value.trim().toLowerCase();
+    if (!q || !products.length) {
+      closeDropdown();
+      return;
+    }
+    const matches = products.filter(
+      (p) =>
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q)
+    );
+    if (!matches.length) {
+      dropdown.innerHTML = '<div class="autocomplete-empty">No products found</div>';
+      dropdown.classList.add("open");
+      highlightedIndex = -1;
+      return;
+    }
+    renderAutocomplete(matches, input, dropdown);
+    highlightedIndex = -1;
+    dropdown.classList.add("open");
+  }, 200);
+
+  input.addEventListener("input", handleInput);
+
+  input.addEventListener("keydown", (e) => {
+    const items = dropdown.querySelectorAll(".autocomplete-item");
+    if (!dropdown.classList.contains("open") || !items.length) {
+      if (e.key === "Enter" && !isHome) {
+        const q = input.value.trim();
+        if (q) {
+          window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
+        }
+      }
+      return;
+    }
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      highlightedIndex = Math.min(highlightedIndex + 1, items.length - 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      highlightedIndex = Math.max(highlightedIndex - 1, 0);
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      if (highlightedIndex >= 0 && items[highlightedIndex]) {
+        e.preventDefault();
+        const id = items[highlightedIndex].dataset.id;
+        navigateToProduct(id);
+      } else if (e.key === "Enter" && !isHome) {
+        const q = input.value.trim();
+        if (q) {
+          window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
+        }
+      }
+      return;
+    } else if (e.key === "Escape") {
+      closeDropdown();
+      input.blur();
+      return;
+    } else {
+      return;
+    }
+
+    items.forEach((el, i) => {
+      el.classList.toggle("highlighted", i === highlightedIndex);
+    });
+    if (highlightedIndex >= 0 && items[highlightedIndex]) {
+      items[highlightedIndex].scrollIntoView({ block: "nearest" });
+    }
+  });
+
+  dropdown.addEventListener("mousedown", (e) => {
+    const item = e.target.closest(".autocomplete-item");
+    if (item) {
+      e.preventDefault();
+      const id = item.dataset.id;
+      navigateToProduct(id);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".product-autocomplete")) {
+      closeDropdown();
+    }
+  });
+}
+
+async function renderSubNav() {
+  const existing = document.getElementById("subNav");
+  if (existing) existing.remove();
+
+  let categories = [];
+  try {
+    const res = await getProductsCached();
+    const products = (res.data || []).filter(Boolean);
+    const set = new Set();
+    for (const p of products) {
+      if (p.category) set.add(p.category);
+    }
+    categories = Array.from(set).sort();
+  } catch {
+    categories = [];
+  }
+
+  const isHome = window.location.pathname === "/home.html";
+  const params = new URLSearchParams(window.location.search);
+  const activeCategory = params.get("category") || "";
+
+  let links = `<a href="/home.html" class="sub-nav-link${!activeCategory ? " active" : ""}">For You</a>`;
+  for (const cat of categories) {
+    const enc = encodeURIComponent(cat);
+    const active = activeCategory === cat ? " active" : "";
+    const href = isHome ? `?category=${enc}` : `/home.html?category=${enc}`;
+    links += `<a href="${href}" class="sub-nav-link${active}">${cat}</a>`;
+  }
+
+  const nav = document.createElement("nav");
+  nav.className = "sub-nav";
+  nav.id = "subNav";
+  nav.innerHTML = `<div class="sub-nav-inner">${links}</div>`;
+  document.body.prepend(nav);
 }

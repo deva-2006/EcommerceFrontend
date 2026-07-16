@@ -1,7 +1,7 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import { showLoader, hideLoader } from "../components/loader.js";
-import api from "./api.js";
+import api, { getProductsCached } from "./api.js";
 
 showLoader("loader");
 
@@ -11,9 +11,30 @@ const summaryRowsEl = document.getElementById("cartSummaryRows");
 const msg = document.getElementById("msg");
 const checkoutBtn = document.getElementById("checkoutBtn");
 
+let productImageMap = null;
+
+async function buildProductImageMap() {
+  if (productImageMap) return productImageMap;
+  const res = await getProductsCached();
+  const products = (res.data || []).filter(Boolean);
+  const map = new Map();
+  for (const p of products) {
+    if (p.productId && p.imageUrl) map.set(p.productId, p.imageUrl);
+  }
+  productImageMap = map;
+  return map;
+}
+
+function resolveImageUrl(item) {
+  if (item.imageUrl) return item.imageUrl;
+  if (productImageMap && item.productId) return productImageMap.get(item.productId) || "/placeholder.svg";
+  return "/placeholder.svg";
+}
+
 async function loadCart() {
   try {
     const res = await api.get("/cart");
+    await buildProductImageMap();
     hideLoader("loader");
     renderCart(res.data);
   } catch (err) {
@@ -56,7 +77,7 @@ function renderCart(items) {
       totalItems += item.quantity;
       return `
         <div class="cart-item" data-product-id="${item.productId}">
-          <img src="${item.imageUrl || '/placeholder.svg'}" alt="${item.productName}" class="cart-item-img" onerror="this.src='/placeholder.svg'" />
+          <img src="${resolveImageUrl(item)}" alt="${item.productName}" class="cart-item-img" onerror="this.src='/placeholder.svg'" />
           <div class="cart-item-info">
             <div class="cart-item-name">${item.productName}</div>
             <div class="cart-item-price">₹${item.price} each</div>

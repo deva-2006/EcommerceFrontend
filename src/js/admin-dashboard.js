@@ -63,7 +63,7 @@ const ICONS = {
   products: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
 };
 
-async function loadDashboard() {
+async function loadDashboard(isRefresh = false) {
   try {
     const [ordersRes, productsRes, inventoryRes] = await Promise.all([
       api.get("/orders/all").catch(() => ({ data: [] })),
@@ -75,15 +75,25 @@ async function loadDashboard() {
     const products = productsRes.data || [];
     const inventory = inventoryRes.data || [];
 
-    renderStats(orders, products);
-    renderStatusChart(orders);
-    renderRecentOrders(orders);
-    renderLowStock(inventory, products);
-
-    dashGrid?.classList.add("animate-in");
+    if (isRefresh) {
+      updateDashboardContent(orders, products, inventory);
+    } else {
+      renderStats(orders, products);
+      renderStatusChart(orders);
+      renderRecentOrders(orders);
+      renderLowStock(inventory, products);
+      dashGrid?.classList.add("animate-in");
+    }
   } catch (err) {
     showToast("Failed to load dashboard data.", "error");
   }
+}
+
+function updateDashboardContent(orders, products, inventory) {
+  renderStats(orders, products);
+  renderStatusChart(orders);
+  renderRecentOrders(orders);
+  renderLowStock(inventory, products);
 }
 
 function renderStats(orders, products) {
@@ -131,10 +141,6 @@ function renderStats(orders, products) {
 
   statSkeleton.style.display = "none";
   statGrid.style.display = "grid";
-
-  statGrid.classList.remove("animate-in");
-  void statGrid.offsetWidth;
-  statGrid.classList.add("animate-in");
 
   statGrid.querySelectorAll(".stat-value").forEach((el, i) => {
     const target = Number(el.dataset.target);
@@ -187,6 +193,7 @@ function renderRecentOrders(orders) {
     .slice(0, 6);
 
   recentOrdersWrap.innerHTML = `
+    <div class="data-table-wrapper">
     <table class="data-table">
       <thead>
         <tr><th>Order</th><th>Total</th><th>Status</th><th>Placed</th></tr>
@@ -200,7 +207,8 @@ function renderRecentOrders(orders) {
             <td style="color:var(--text-muted);">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
           </tr>`).join("")}
       </tbody>
-    </table>`;
+    </table>
+    </div>`;
 }
 
 function renderLowStock(inventory, products) {
@@ -229,16 +237,22 @@ function renderLowStock(inventory, products) {
     </div>`).join("");
 }
 
-document.getElementById("refreshBtn").addEventListener("click", (e) => {
+document.getElementById("refreshBtn").addEventListener("click", async (e) => {
   const btn = e.currentTarget;
-  btn.disabled = true;
-  statSkeleton.style.display = "grid";
-  statGrid.style.display = "none";
-  dashGrid?.classList.remove("animate-in");
+  const main = document.querySelector(".admin-content");
+  const origHTML = btn.innerHTML;
 
-  loadDashboard().then(() => {
-    showToast("Dashboard refreshed.", "success");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="dash-loading-spinner"></span> Refreshing...';
+  main?.classList.add("dash-loading");
+
+  await loadDashboard(true);
+
+  requestAnimationFrame(() => {
+    main?.classList.remove("dash-loading");
     btn.disabled = false;
+    btn.innerHTML = origHTML;
+    showToast("Dashboard refreshed.", "success");
   });
 });
 

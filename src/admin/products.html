@@ -12,6 +12,10 @@
   <div class="admin-layout">
     <aside class="admin-sidebar" id="adminSidebar">
       <div class="admin-sidebar-title">Management</div>
+      <button class="admin-sidebar-toggle" id="adminSidebarToggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        Menu
+      </button>
       <ul class="admin-nav">
         <li><a href="/admin/dashboard.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -43,6 +47,7 @@
       </ul>
     </aside>
 
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
     <main class="admin-content">
       <div class="admin-page-header">
         <div>

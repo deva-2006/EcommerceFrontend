@@ -98,13 +98,30 @@ if (!productId) {
           </div>
         </div>`;
 
-      document.getElementById("addToCartBtn").addEventListener("click", async () => {
+      const addBtn = document.getElementById("addToCartBtn");
+      addBtn.addEventListener("click", async () => {
         const addMsg = document.getElementById("addToCartMsg");
+
+        addBtn.disabled = true;
+        addBtn.innerHTML = '<span class="btn-spinner"></span> Adding...';
+        addBtn.classList.add("btn-loading");
+
         try {
           await api.post("/cart", { productId, quantity: 1 });
+          addBtn.innerHTML = "Added ✓";
           addMsg.textContent = "Added to cart!";
           addMsg.className = "success mt-2";
+          setTimeout(() => {
+            addBtn.disabled = false;
+            addBtn.innerHTML = "Add to Cart";
+            addBtn.classList.remove("btn-loading");
+            addMsg.textContent = "";
+            addMsg.className = "";
+          }, 1500);
         } catch (err) {
+          addBtn.disabled = false;
+          addBtn.innerHTML = "Add to Cart";
+          addBtn.classList.remove("btn-loading");
           addMsg.textContent = err.response?.data?.message || "Failed to add to cart.";
           addMsg.className = "error mt-2";
         }
