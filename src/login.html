@@ -2,30 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopVibe — Login</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <style>
-    .toggle { display:flex; gap:8px; margin-bottom:16px; }
-    .toggle button { flex:1; padding:8px; }
-    .toggle button.active { background:#333; color:#fff; }
-  </style>
+  <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
 </head>
-<body>
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h2>Login</h2>
-    <button id="themeToggle" class="secondary">Dark mode</button>
-  </div>
+<body class="no-header">
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">S</div>
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="auth-subtitle">Sign in to your account</p>
+      </div>
 
-  <div class="toggle">
-    <button id="customerTab" class="active">Customer Login</button>
-    <button id="adminTab">Admin Login</button>
-  </div>
+      <div class="toggle">
+        <button id="customerTab" class="active">Customer</button>
+        <button id="adminTab">Admin</button>
+      </div>
 
-  <input type="email" id="email" placeholder="Email" />
-  <input type="password" id="password" placeholder="Password" />
-  <button id="loginBtn">Log In</button>
-  <p id="msg"></p>
-  <p id="signupLink">No account? <a href="/signup.html">Sign up</a></p>
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <input type="email" id="email" class="form-input" placeholder="you@example.com" autocomplete="email" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" class="form-input" placeholder="Enter your password" autocomplete="current-password" />
+      </div>
+
+      <button id="loginBtn" class="btn btn-primary btn-block btn-lg mt-1">Sign In</button>
+
+      <p id="msg" class="mt-2"></p>
+
+      <p id="signupLink" class="auth-footer">
+        Don't have an account? <a href="/signup.html">Create one</a>
+      </p>
+
+      <div class="mt-3 text-center">
+        <button id="themeToggle" class="btn btn-ghost btn-sm">Toggle theme</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/js/login.js"></script>
 </body>

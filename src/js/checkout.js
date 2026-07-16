@@ -18,13 +18,22 @@ const simulatePaymentBtn = document.getElementById("simulatePaymentBtn");
 
 let currentOrder = null;
 
+// Payment option selection
+document.querySelectorAll(".payment-option").forEach((opt) => {
+  opt.addEventListener("click", () => {
+    document.querySelectorAll(".payment-option").forEach((o) => o.classList.remove("selected"));
+    opt.classList.add("selected");
+    opt.querySelector("input").checked = true;
+  });
+});
+
 placeOrderBtn.addEventListener("click", async () => {
   const shippingAddress = document.getElementById("shippingAddress").value.trim();
-  const paymentMethod = document.getElementById("paymentMethod").value;
+  const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value;
 
   if (!shippingAddress) {
-    msg.textContent = "Shipping address is required.";
-    msg.className = "error";
+    msg.textContent = "Please enter a shipping address.";
+    msg.className = "error mt-2";
     return;
   }
 
@@ -35,20 +44,30 @@ placeOrderBtn.addEventListener("click", async () => {
     const res = await api.post("/orders", { shippingAddress, paymentMethod });
     currentOrder = res.data;
 
-    orderFormEl.style.display = "none";
-    paymentSectionEl.style.display = "block";
+    orderFormEl.classList.add("hidden");
+    paymentSectionEl.classList.remove("hidden");
     msg.textContent = "";
 
     orderSummaryEl.innerHTML = `
-      Order placed! Total: ₹${currentOrder.totalAmount}<br>
-      Status: ${currentOrder.status}<br>
-      Payment ID: ${currentOrder.paymentId}
-    `;
-    showToast("Order placed successfully.", "success");
+      <div style="padding:16px;background:var(--accent-soft);border-radius:var(--radius-sm);margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:var(--text-muted);font-size:14px;">Order Total</span>
+          <strong style="font-size:18px;">₹${currentOrder.totalAmount}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:var(--text-muted);font-size:14px;">Status</span>
+          <span class="badge badge-${currentOrder.status.toLowerCase()}">${currentOrder.status}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--text-muted);font-size:14px;">Payment ID</span>
+          <span style="font-family:monospace;font-size:13px;">${currentOrder.paymentId}</span>
+        </div>
+      </div>`;
+    showToast("Order placed successfully!", "success");
   } catch (err) {
     const text = err.response?.data?.message || err.message || "Failed to place order.";
     msg.textContent = text;
-    msg.className = "error";
+    msg.className = "error mt-2";
     showToast(text, "error");
     placeOrderBtn.disabled = false;
     placeOrderBtn.textContent = "Place Order";
@@ -64,13 +83,13 @@ simulatePaymentBtn.addEventListener("click", async () => {
   try {
     await api.put(`/payments/${currentOrder.paymentId}/status?status=SUCCESS`);
     msg.textContent = "Payment successful! Redirecting to your orders...";
-    msg.className = "success";
+    msg.className = "success mt-2";
     showToast("Payment successful!", "success");
     setTimeout(() => (window.location.href = "/orders.html"), 1200);
   } catch (err) {
     const text = err.response?.data?.message || err.message || "Payment failed.";
     msg.textContent = text;
-    msg.className = "error";
+    msg.className = "error mt-2";
     showToast(text, "error");
     simulatePaymentBtn.disabled = false;
     simulatePaymentBtn.textContent = "Simulate Payment";

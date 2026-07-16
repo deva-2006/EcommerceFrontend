@@ -7,6 +7,74 @@ showLoader("loader");
 
 const listEl = document.getElementById("ordersList");
 const msg = document.getElementById("msg");
+const searchInput = document.getElementById("searchInput");
+
+let allOrders = [];
+
+function renderOrders(orders) {
+  if (orders.length === 0) {
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <h3 class="empty-state-title">No orders yet</h3>
+        <p class="empty-state-desc">When you place an order, it will appear here.</p>
+        <a href="/home.html" class="btn btn-primary">Start Shopping</a>
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = orders
+    .map(
+      (o) => `
+      <div class="order-card">
+        <div class="order-card-header">
+          <div>
+            <span class="order-id">Order #${o.orderId || ""}</span>
+            <span class="order-date" style="margin-left:12px;">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+          </div>
+          <span class="badge badge-${o.status.toLowerCase()}">${o.status}</span>
+        </div>
+        <div class="order-card-body">
+          <div class="order-detail-row">
+            <span style="color:var(--text-muted)">Total Amount</span>
+            <strong>₹${o.totalAmount}</strong>
+          </div>
+          <div class="order-detail-row">
+            <span style="color:var(--text-muted)">Items</span>
+            <span>${o.items.length} item${o.items.length !== 1 ? "s" : ""}</span>
+          </div>
+          <button class="order-items-toggle" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            View items
+          </button>
+          <div class="order-items-list" style="display:none;">
+            ${o.items.map((i) => `
+              <div class="order-item-row">
+                <span>${i.productName} × ${i.quantity}</span>
+                <span>₹${i.price}</span>
+              </div>`).join("")}
+          </div>
+        </div>
+      </div>`
+    )
+    .join("");
+}
+
+function filterOrders(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return allOrders;
+  return allOrders.filter(
+    (o) =>
+      (o.orderId || "").toLowerCase().includes(q) ||
+      (o.status || "").toLowerCase().includes(q)
+  );
+}
+
+searchInput?.addEventListener("input", () => {
+  renderOrders(filterOrders(searchInput.value));
+});
 
 const [, , ordersRes] = await Promise.all([
   requireAuth(),
@@ -18,26 +86,11 @@ hideLoader("loader");
 
 if (ordersRes instanceof Error || ordersRes?.isAxiosError) {
   if (ordersRes.response?.status === 404) {
-    msg.textContent = "You have no orders yet.";
+    renderOrders([]);
   } else {
     msg.textContent = "Failed to load orders — check console.";
   }
 } else {
-  listEl.innerHTML = ordersRes.data
-    .map(
-      (o) => `
-      <div class="product-card">
-        <p><strong>Order ${o.orderId}</strong></p>
-        <p>Status: ${o.status}</p>
-        <p>Total: ₹${o.totalAmount}</p>
-        <p>Placed: ${new Date(o.createdAt).toLocaleString()}</p>
-        <details>
-          <summary>Items (${o.items.length})</summary>
-          ${o.items
-            .map((i) => `<p>${i.productName} × ${i.quantity} — ₹${i.price}</p>`)
-            .join("")}
-        </details>
-      </div>`
-    )
-    .join("");
+  allOrders = ordersRes.data || [];
+  renderOrders(allOrders);
 }

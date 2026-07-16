@@ -18,9 +18,31 @@ hideLoader("loader");
 if (attrsRes.failed) {
   msg.textContent = "Failed to load profile — check console.";
 } else {
+  const email = attrsRes.email || "N/A";
+  const initial = email !== "N/A" ? email.charAt(0).toUpperCase() : "?";
+  const verified = attrsRes.email_verified === "true";
+
   infoEl.innerHTML = `
-    <p><strong>Email:</strong> ${attrsRes.email || "N/A"}</p>
-    <p><strong>User ID:</strong> ${attrsRes.sub || "N/A"}</p>
-    <p><strong>Email Verified:</strong> ${attrsRes.email_verified === "true" ? "Yes" : "No"}</p>
-  `;
+    <div class="profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar">${initial}</div>
+        <h2 class="profile-name">${email}</h2>
+      </div>
+      <div class="profile-body">
+        <div class="profile-row">
+          <span class="profile-row-label">Email</span>
+          <span class="profile-row-value">${email}</span>
+        </div>
+        <div class="profile-row">
+          <span class="profile-row-label">User ID</span>
+          <span class="profile-row-value" style="font-family:monospace;font-size:13px;">${attrsRes.sub || "N/A"}</span>
+        </div>
+        <div class="profile-row">
+          <span class="profile-row-label">Email Verified</span>
+          <span class="profile-row-value">
+            <span class="badge ${verified ? "badge-delivered" : "badge-pending"}">${verified ? "Verified" : "Not Verified"}</span>
+          </span>
+        </div>
+      </div>
+    </div>`;
 }

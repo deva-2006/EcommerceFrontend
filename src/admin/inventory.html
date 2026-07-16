@@ -2,24 +2,64 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Admin - Inventory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopVibe — Admin Inventory</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <style>body { max-width: 800px; } input { width:100px; padding:6px; margin:4px; box-sizing:border-box; }</style>
+  <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
 </head>
 <body>
   <div id="navbar"></div>
-  <div id="loader"></div>
-  <h2>Manage Inventory</h2>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="admin-sidebar-title">Management</div>
+      <ul class="admin-nav">
+        <li><a href="/admin/dashboard.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </a></li>
+        <li><a href="/admin/products.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          Products
+        </a></li>
+        <li><a href="/admin/inventory.html" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          Inventory
+        </a></li>
+        <li><a href="/admin/orders.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Orders
+        </a></li>
+      </ul>
+      <div class="admin-nav-divider"></div>
+      <ul class="admin-nav">
+        <li><a href="/home.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          View Store
+        </a></li>
+        <li><a href="#" id="adminLogoutBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Log Out
+        </a></li>
+      </ul>
+    </aside>
 
-  <h3>Create Inventory Record</h3>
-  <input id="newProductId" placeholder="Product ID" style="width:300px;" />
-  <input id="newQuantity" type="number" placeholder="Quantity" />
-  <button id="createInvBtn">Create</button>
-  <p id="createMsg"></p>
+    <main class="admin-content">
+      <div class="admin-page-header">
+        <div>
+          <h1 class="admin-page-title">Inventory</h1>
+          <p class="admin-page-subtitle">Manage stock levels for all products</p>
+        </div>
+      </div>
 
-  <h3>Existing Inventory</h3>
-  <div id="inventoryList"></div>
-  <p id="listMsg"></p>
+      <div class="section-header">
+        <h3 class="section-title">All Products</h3>
+        <input id="searchInput" class="form-input" placeholder="Search by product name or ID..." style="max-width:320px;" />
+      </div>
+
+      <div id="inventoryList" class="admin-product-grid"></div>
+      <p id="listMsg" class="mt-2"></p>
+    </main>
+  </div>
 
   <script type="module" src="/js/admin-inventory.js"></script>
 </body>

@@ -1,22 +1,61 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import { showLoader, hideLoader } from "../components/loader.js";
-import api from "./api.js";
+import api, { getProductsCached } from "./api.js";
 
 showLoader("loader");
 
 const detailEl = document.getElementById("detail");
 const msg = document.getElementById("msg");
+const relatedSection = document.getElementById("relatedProducts");
+const relatedGrid = document.getElementById("relatedGrid");
 
 const params = new URLSearchParams(window.location.search);
 const productId = params.get("id");
+
+function renderRelated(currentProduct, allProducts) {
+  const others = allProducts.filter((p) => p.productId !== productId);
+  if (others.length === 0) return;
+
+  const sameCategory = others.filter((p) => p.category && p.category === currentProduct.category);
+  const rest = others.filter((p) => !p.category || p.category !== currentProduct.category);
+
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+
+  const related = [...sameCategory, ...rest].slice(0, 8);
+  if (related.length === 0) return;
+
+  relatedGrid.innerHTML = related
+    .map(
+      (p) => `
+      <div class="product-card">
+        <a href="/product.html?id=${p.productId}" class="product-card-img-link">
+          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" onerror="this.src='/placeholder.svg'" />
+        </a>
+        <div class="product-card-body">
+          ${p.category ? `<span class="product-card-category">${p.category}</span>` : ""}
+          <h3 class="product-card-title">${p.name}</h3>
+          <p class="product-card-desc">${p.description}</p>
+          <div class="product-card-footer">
+            <span class="product-card-price">₹${p.price}</span>
+            <a href="/product.html?id=${p.productId}" class="btn btn-primary btn-sm product-card-action">View Details</a>
+          </div>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  relatedSection.style.display = "";
+}
 
 if (!productId) {
   hideLoader("loader");
   msg.textContent = "No product ID provided.";
 } else {
   try {
-    // fetch product + inventory in parallel, alongside auth guard + navbar
     const [, , productRes, inventoryRes] = await Promise.all([
       requireAuth(),
       renderNavbar("navbar"),
@@ -31,34 +70,49 @@ if (!productId) {
     } else {
       const p = productRes.data;
 
-      // inventory may fail (404 if no stock record yet) — handle gracefully
-      let stockText = "Stock info unavailable";
+      let stockQty = null;
+      let inStock = false;
       if (!inventoryRes.failed) {
-        const qty = inventoryRes.data.quantity;
-        stockText = qty > 0 ? `${qty} in stock` : "Out of stock";
+        stockQty = inventoryRes.data.quantity;
+        inStock = stockQty > 0;
       }
 
       detailEl.innerHTML = `
-        <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-detail-img" onerror="this.src='/placeholder.svg'" />
-        <h2>${p.name}</h2>
-        <p>${p.description}</p>
-        <p>Category: ${p.category}</p>
-        <p><strong>₹${p.price}</strong></p>
-        <p>${stockText}</p>
-        <button id="addToCartBtn">Add to Cart</button>
-      `;
+        <div class="product-detail">
+          <div>
+            <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-detail-img" onerror="this.src='/placeholder.svg'" />
+          </div>
+          <div class="product-detail-info">
+            ${p.category ? `<span class="product-detail-category">${p.category}</span>` : ""}
+            <h1 class="product-detail-title">${p.name}</h1>
+            <p class="product-detail-desc">${p.description}</p>
+            <p class="product-detail-price">₹${p.price}</p>
+            <div class="product-detail-stock ${inStock ? "in-stock" : "out-of-stock"}">
+              <span class="stock-dot"></span>
+              ${stockQty !== null ? (inStock ? `${stockQty} in stock` : "Out of stock") : "Stock info unavailable"}
+            </div>
+            <button id="addToCartBtn" class="btn btn-primary btn-lg" ${!inStock ? "disabled" : ""}>
+              ${inStock ? "Add to Cart" : "Out of Stock"}
+            </button>
+            <p id="addToCartMsg" class="mt-2"></p>
+          </div>
+        </div>`;
 
       document.getElementById("addToCartBtn").addEventListener("click", async () => {
+        const addMsg = document.getElementById("addToCartMsg");
         try {
           await api.post("/cart", { productId, quantity: 1 });
-          msg.textContent = "Added to cart!";
-          msg.className = "success";
+          addMsg.textContent = "Added to cart!";
+          addMsg.className = "success mt-2";
         } catch (err) {
-          msg.textContent =
-            err.response?.data?.message || "Failed to add to cart.";
-          msg.className = "error";
+          addMsg.textContent = err.response?.data?.message || "Failed to add to cart.";
+          addMsg.className = "error mt-2";
         }
       });
+
+      getProductsCached()
+        .then((res) => renderRelated(p, res.data || []))
+        .catch(() => {});
     }
   } catch (err) {
     hideLoader("loader");

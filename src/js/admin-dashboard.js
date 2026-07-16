@@ -4,12 +4,12 @@ import { showToast } from "../components/toast.js";
 
 const STATUS_ORDER = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
 const STATUS_COLOR = {
-  PENDING: "#f59e0b",
-  CONFIRMED: "#2563eb",
-  SHIPPED: "#8b5cf6",
-  DELIVERED: "#16a34a",
-  CANCELLED: "#dc2626",
-  REFUNDED: "#6b7280",
+  PENDING: "#f08c00",
+  CONFIRMED: "#228be6",
+  SHIPPED: "#7048e8",
+  DELIVERED: "#2f9e44",
+  CANCELLED: "#e03131",
+  REFUNDED: "#868e96",
 };
 const REVENUE_STATUSES = new Set(["CONFIRMED", "SHIPPED", "DELIVERED"]);
 const LOW_STOCK_THRESHOLD = 10;
@@ -30,7 +30,6 @@ function badgeClass(status) {
   return `badge badge-${status.toLowerCase()}`;
 }
 
-// ---- Count-up animation for numbers (plain integers or currency) ----
 function animateCount(el, target, { prefix = "", duration = 900 } = {}) {
   const start = 0;
   const startTime = performance.now();
@@ -38,7 +37,7 @@ function animateCount(el, target, { prefix = "", duration = 900 } = {}) {
 
   function tick(now) {
     const progress = Math.min(1, (now - startTime) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3); // ease-out-cubic
+    const eased = 1 - Math.pow(1 - progress, 3);
     const value = Math.round(start + (target - start) * eased);
     el.textContent = prefix ? `${prefix}${value.toLocaleString("en-IN")}` : value.toLocaleString("en-IN");
     if (progress < 1) requestAnimationFrame(tick);
@@ -125,7 +124,7 @@ function renderStats(orders, products) {
       id: "statProducts",
       label: "Total Products",
       target: products.length,
-      color: "#8b5cf6",
+      color: "#7048e8",
       iconPath: ICONS.products,
     }),
   ].join("");
@@ -133,9 +132,8 @@ function renderStats(orders, products) {
   statSkeleton.style.display = "none";
   statGrid.style.display = "grid";
 
-  // stagger the card entrance, then count up
   statGrid.classList.remove("animate-in");
-  void statGrid.offsetWidth; // reflow to restart animation
+  void statGrid.offsetWidth;
   statGrid.classList.add("animate-in");
 
   statGrid.querySelectorAll(".stat-value").forEach((el, i) => {
@@ -164,7 +162,6 @@ function renderStatusChart(orders) {
       <span class="bar-count">${counts[s]}</span>
     </div>`).join("");
 
-  // trigger the width transition on next frame
   requestAnimationFrame(() => {
     statusChart.querySelectorAll(".bar-fill").forEach((el, i) => {
       setTimeout(() => el.classList.add("filled"), i * 60);
@@ -175,9 +172,12 @@ function renderStatusChart(orders) {
 function renderRecentOrders(orders) {
   if (orders.length === 0) {
     recentOrdersWrap.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">📦</div>
-        <p>No orders yet.</p>
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-state-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <h3 class="empty-state-title">No orders yet</h3>
+        <p class="empty-state-desc">Orders will appear here once customers start buying.</p>
       </div>`;
     return;
   }
@@ -194,10 +194,10 @@ function renderRecentOrders(orders) {
       <tbody>
         ${recent.map((o) => `
           <tr>
-            <td>${(o.orderId || "").slice(0, 8)}…</td>
-            <td>${fmtCurrency(o.totalAmount || 0)}</td>
+            <td style="font-family:monospace;font-size:13px;word-break:break-all;">${o.orderId || ""}</td>
+            <td style="font-weight:600;">${fmtCurrency(o.totalAmount || 0)}</td>
             <td><span class="${badgeClass(o.status)}">${o.status}</span></td>
-            <td>${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+            <td style="color:var(--text-muted);">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
           </tr>`).join("")}
       </tbody>
     </table>`;
@@ -212,9 +212,12 @@ function renderLowStock(inventory, products) {
 
   if (low.length === 0) {
     lowStockList.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">✅</div>
-        <p>All stock levels healthy.</p>
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-state-icon" style="background:var(--success-soft);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+        </div>
+        <h3 class="empty-state-title">All stock healthy</h3>
+        <p class="empty-state-desc">No inventory alerts at this time.</p>
       </div>`;
     return;
   }

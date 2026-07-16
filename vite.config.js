@@ -4,6 +4,7 @@ import { resolve } from "path";
 export default defineConfig({
   root: "src",
   build: {
+    target: "es2022",
     outDir: "../dist",
     rollupOptions: {
       input: {
