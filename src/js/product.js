@@ -1,17 +1,24 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
-import { showLoader, hideLoader } from "../components/loader.js";
 import api, { getProductsCached } from "./api.js";
 
-showLoader("loader");
-
-const detailEl = document.getElementById("detail");
+const contentEl = document.getElementById("productContent");
 const msg = document.getElementById("msg");
-const relatedSection = document.getElementById("relatedProducts");
-const relatedGrid = document.getElementById("relatedGrid");
 
 const params = new URLSearchParams(window.location.search);
 const productId = params.get("id");
+
+const skProduct = `
+  <div class="skeleton-detail-layout">
+    <div class="skeleton skeleton-detail-img"></div>
+    <div class="skeleton-detail-info">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+  </div>
+`;
 
 function renderRelated(currentProduct, allProducts) {
   const others = allProducts.filter((p) => p.productId !== productId);
@@ -28,7 +35,7 @@ function renderRelated(currentProduct, allProducts) {
   const related = [...sameCategory, ...rest].slice(0, 8);
   if (related.length === 0) return;
 
-  relatedGrid.innerHTML = related
+  const relatedGrid = related
     .map(
       (p) => `
       <div class="product-card">
@@ -48,13 +55,26 @@ function renderRelated(currentProduct, allProducts) {
     )
     .join("");
 
-  relatedSection.style.display = "";
+  contentEl.innerHTML += `
+    <div class="mt-3">
+      <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
+    </div>
+    <section class="mt-3">
+      <div class="section-header">
+        <h3 class="section-title">You may also like</h3>
+      </div>
+      <div class="product-grid">${relatedGrid}</div>
+    </section>
+  `;
 }
 
 if (!productId) {
-  hideLoader("loader");
+  contentEl.style.display = "none";
   msg.textContent = "No product ID provided.";
 } else {
+  contentEl.innerHTML = skProduct;
+  contentEl.style.display = "";
+
   try {
     const [, , productRes, inventoryRes] = await Promise.all([
       requireAuth(),
@@ -63,9 +83,8 @@ if (!productId) {
       api.get(`/inventory/${productId}`).catch((err) => ({ failed: true, err }))
     ]);
 
-    hideLoader("loader");
-
     if (productRes.failed) {
+      contentEl.style.display = "none";
       msg.textContent = "Product not found.";
     } else {
       const p = productRes.data;
@@ -77,7 +96,7 @@ if (!productId) {
         inStock = stockQty > 0;
       }
 
-      detailEl.innerHTML = `
+      contentEl.innerHTML = `
         <div class="product-detail">
           <div>
             <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-detail-img" onerror="this.src='/placeholder.svg'" />
@@ -96,6 +115,9 @@ if (!productId) {
             </button>
             <p id="addToCartMsg" class="mt-2"></p>
           </div>
+        </div>
+        <div class="mt-3">
+          <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
         </div>`;
 
       const addBtn = document.getElementById("addToCartBtn");
@@ -132,7 +154,7 @@ if (!productId) {
         .catch(() => {});
     }
   } catch (err) {
-    hideLoader("loader");
+    contentEl.style.display = "none";
     msg.textContent = "Failed to load product — check console.";
   }
 }

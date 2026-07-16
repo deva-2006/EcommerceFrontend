@@ -1,24 +1,28 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
-import { showLoader, hideLoader } from "../components/loader.js";
 import { getProductsCached } from "./api.js";
 import api from "./api.js";
 
-showLoader("loader");
-
-const listEl = document.getElementById("productList");
+const contentEl = document.getElementById("homeContent");
 const msg = document.getElementById("msg");
 
 let allProducts = [];
 let slideshowInterval = null;
 
+const skCard = `<div class="skeleton-product-card"><div class="skeleton skeleton-img"></div><div class="skeleton-body"><div class="skeleton" style="height:14px;width:80%"></div><div class="skeleton" style="height:12px;width:60%"></div><div class="skeleton" style="height:12px;width:30%"></div></div></div>`;
+
+contentEl.innerHTML = `
+  <div class="skeleton skeleton-hero"></div>
+  <div class="skeleton-product-grid">${skCard.repeat(6)}</div>
+`;
+contentEl.style.display = "";
+
 function renderProductGrid(products) {
   if (products.length === 0) {
-    listEl.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:40px 0;">No products match your search.</p>`;
-    return;
+    return `<p style="color:var(--text-muted);text-align:center;padding:40px 0;">No products match your search.</p>`;
   }
 
-  listEl.innerHTML = products
+  const gridHtml = products
     .map(
       (p) => `
       <div class="product-card">
@@ -40,7 +44,41 @@ function renderProductGrid(products) {
     )
     .join("");
 
-  document.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
+  return gridHtml;
+}
+
+function renderPage(products) {
+  const gridHtml = renderProductGrid(products);
+  contentEl.innerHTML = `
+    <div class="hero">
+      <div class="hero-orbs">
+        <div class="hero-orb"></div>
+        <div class="hero-orb"></div>
+        <div class="hero-orb"></div>
+      </div>
+      <div class="hero-inner">
+        <div class="hero-text">
+          <h1 class="hero-title">Discover amazing products</h1>
+          <p class="hero-subtitle">Browse our curated collection of trending items. Fresh picks, updated in real time.</p>
+          <div class="hero-actions">
+            <a href="#products" class="btn btn-primary btn-lg">Shop Now</a>
+          </div>
+        </div>
+        <div class="hero-slideshow" id="heroSlideshow"></div>
+      </div>
+    </div>
+
+    <div class="section-header" id="products" data-reveal>
+      <div>
+        <h2 class="section-title">Featured Products</h2>
+        <p class="section-subtitle">Handpicked just for you</p>
+      </div>
+    </div>
+
+    <div id="productList" class="product-grid">${gridHtml}</div>
+  `;
+
+  contentEl.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.preventDefault();
       const productId = btn.dataset.productId;
@@ -68,6 +106,8 @@ function renderProductGrid(products) {
       }
     });
   });
+
+  initSlideshow(products);
 }
 
 function filterProducts(query) {
@@ -150,7 +190,7 @@ function applySearchFromUrl() {
   if (q) filtered = filterProducts(q);
   if (category) filtered = filtered.filter((p) => (p.category || "").toLowerCase() === category.toLowerCase());
   if ((q || category) && allProducts.length) {
-    renderProductGrid(filtered);
+    renderPage(filtered);
   }
 }
 
@@ -160,17 +200,15 @@ const [, , productsRes] = await Promise.all([
   getProductsCached().catch((err) => err)
 ]);
 
-hideLoader("loader");
-
 if (productsRes instanceof Error) {
+  contentEl.style.display = "none";
   msg.textContent = "Failed to load products — check console.";
 } else {
   allProducts = productsRes.data || [];
-  renderProductGrid(allProducts);
-  initSlideshow(allProducts);
+  renderPage(allProducts);
   applySearchFromUrl();
 }
 
 window.addEventListener("search", (e) => {
-  renderProductGrid(filterProducts(e.detail));
+  renderPage(filterProducts(e.detail));
 });

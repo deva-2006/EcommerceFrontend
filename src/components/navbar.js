@@ -17,23 +17,6 @@ export async function renderNavbar(containerId) {
             ShopVibe
           </a>
 
-          <button class="mobile-menu-btn" id="mobileMenuBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          </button>
-
-          <ul class="nav-links" id="navLinks">
-            <li class="mobile-search-row">
-              <div class="product-autocomplete">
-                <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
-                <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
-              </div>
-            </li>
-            <li><a href="/home.html">Home</a></li>
-            <li><button id="mobileThemeToggle" class="btn btn-ghost btn-sm mobile-theme-btn">${getTheme() === "dark" ? "Light" : "Dark"}</button></li>
-            <li><a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a></li>
-            <li><a href="/signup.html" class="btn btn-primary btn-sm">Sign Up</a></li>
-          </ul>
-
           <div class="nav-search-wrapper">
             <div class="product-autocomplete">
               <input class="nav-search" id="navSearchInput" placeholder="Search products..." autocomplete="off" />
@@ -47,30 +30,33 @@ export async function renderNavbar(containerId) {
             <a href="/signup.html" class="btn btn-primary btn-sm">Sign Up</a>
           </nav>
         </div>
-      </header>`;
+      </header>
+
+      <div class="mobile-search-area">
+        <div class="product-autocomplete">
+          <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
+          <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
+        </div>
+      </div>
+
+      <nav class="mobile-bottom-nav">
+        <a href="/home.html" class="mobile-bottom-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </a>
+        <a href="/login.html" class="mobile-bottom-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span>Sign In</span>
+        </a>
+        <a href="/signup.html" class="mobile-bottom-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Sign Up</span>
+        </a>
+      </nav>`;
   wireThemeToggle();
   wireGlobalSearch();
   renderSubNav();
-
-  const unauthNavLinks = document.getElementById("navLinks");
-  const unauthToggleMobile = () => {
-    if (unauthNavLinks) unauthNavLinks.classList.toggle("open");
-  };
-
-  const unauthMobileBtn = document.getElementById("mobileMenuBtn");
-  if (unauthMobileBtn) {
-    unauthMobileBtn.addEventListener("click", unauthToggleMobile);
-  }
-
-  const mobileThemeBtn = document.getElementById("mobileThemeToggle");
-  if (mobileThemeBtn) {
-    mobileThemeBtn.addEventListener("click", () => {
-      const next = toggleTheme();
-      mobileThemeBtn.textContent = next === "dark" ? "Light" : "Dark";
-      const topBtn = document.getElementById("themeToggle");
-      if (topBtn) topBtn.textContent = next === "dark" ? "Light" : "Dark";
-    });
-  }
+  initMobileSearch();
 
   return;
 }
@@ -94,21 +80,10 @@ container.innerHTML = `
           ShopVibe
         </a>
 
-        <button class="mobile-menu-btn" id="mobileMenuBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
-
-        <ul class="nav-links" id="navLinks">
-          <li class="mobile-search-row">
-            <div class="product-autocomplete">
-              <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
-              <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
-            </div>
-          </li>
+        <ul class="nav-links">
           <li><a href="/home.html" ${path === "/home.html" ? 'class="active"' : ""}>Home</a></li>
           <li><a href="/orders.html" ${path === "/orders.html" ? 'class="active"' : ""}>Orders</a></li>
           <li><a href="/profile.html" ${path === "/profile.html" ? 'class="active"' : ""}>Profile</a></li>
-          <li><button id="mobileThemeToggle" class="btn btn-ghost btn-sm mobile-theme-btn">${getTheme() === "dark" ? "Light" : "Dark"}</button></li>
         </ul>
 
         <div class="nav-search-wrapper">
@@ -123,38 +98,72 @@ container.innerHTML = `
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           </a>
           <div class="nav-user">
-            <span class="nav-user-avatar">${initial}</span>
+            <span class="nav-user-avatar" id="mobileProfileTrigger">${initial}</span>
             <span class="nav-user-email">${email}</span>
           </div>
           <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
           <button id="themeToggle" class="btn btn-ghost btn-sm">${getTheme() === "dark" ? "Light" : "Dark"}</button>
         </nav>
       </div>
-    </header>`;
+    </header>
+
+    <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
+      <a href="/profile.html" class="mobile-profile-dropdown-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile
+      </a>
+      <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
+
+    <div class="mobile-search-area">
+      <div class="product-autocomplete">
+        <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
+        <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
+      </div>
+    </div>
+
+    <nav class="mobile-bottom-nav">
+      <a href="/home.html" class="mobile-bottom-nav-item${path === "/home.html" ? " active" : ""}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="/orders.html" class="mobile-bottom-nav-item${path === "/orders.html" ? " active" : ""}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Orders</span>
+      </a>
+      <a href="/cart.html" class="mobile-bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Cart</span>
+      </a>
+    </nav>`;
 
   document.getElementById("logoutBtn").addEventListener("click", async () => {
     await doSignOut();
     window.location.href = "/login.html";
   });
 
-  const navLinks = document.getElementById("navLinks");
-
-  const toggleMobileMenu = () => {
-    if (navLinks) navLinks.classList.toggle("open");
-  };
-
-  const mobileBtn = document.getElementById("mobileMenuBtn");
-  if (mobileBtn) {
-    mobileBtn.addEventListener("click", toggleMobileMenu);
+  const mobileLogoutBtn = document.getElementById("mobileLogoutBtn");
+  if (mobileLogoutBtn) {
+    mobileLogoutBtn.addEventListener("click", async () => {
+      await doSignOut();
+      window.location.href = "/login.html";
+    });
   }
 
-  const mobileThemeToggle = document.getElementById("mobileThemeToggle");
-  if (mobileThemeToggle) {
-    mobileThemeToggle.addEventListener("click", () => {
-      const next = toggleTheme();
-      mobileThemeToggle.textContent = next === "dark" ? "Light" : "Dark";
-      const topBtn = document.getElementById("themeToggle");
-      if (topBtn) topBtn.textContent = next === "dark" ? "Light" : "Dark";
+  const profileTrigger = document.getElementById("mobileProfileTrigger");
+  const profileDropdown = document.getElementById("mobileProfileDropdown");
+  if (profileTrigger && profileDropdown) {
+    profileTrigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      profileDropdown.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!profileDropdown.contains(e.target) && !profileTrigger.contains(e.target)) {
+        profileDropdown.classList.remove("open");
+      }
     });
   }
 
@@ -231,7 +240,6 @@ function initMobileSearch() {
     const q = mobileInput.value.trim();
     if (q) {
       closeDropdown();
-      document.getElementById("mobileMenuBtn")?.click();
       window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
     }
   };
@@ -267,7 +275,6 @@ function initMobileSearch() {
         e.preventDefault();
         const id = items[highlightedIndex].dataset.id;
         closeDropdown();
-        document.getElementById("mobileMenuBtn")?.click();
         navigateToProduct(id);
       } else {
         doSearch();
@@ -304,7 +311,6 @@ function initMobileSearch() {
       e.preventDefault();
       const id = item.dataset.id;
       closeDropdown();
-      document.getElementById("mobileMenuBtn")?.click();
       navigateToProduct(id);
     }
   });

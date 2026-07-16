@@ -5,86 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShopVibe — Checkout</title>
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
-  <script type="module" crossorigin src="/assets/checkout-DaEVYnsR.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/theme-BXJ1IU17.js">
-  <link rel="modulepreload" crossorigin href="/assets/api-DtN6GyGU.js">
-  <link rel="modulepreload" crossorigin href="/assets/navbar-79pULMIK.js">
+  <script type="module" crossorigin src="/assets/checkout-BnZQ1onI.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/theme-B0SAcDWM.js">
+  <link rel="modulepreload" crossorigin href="/assets/api-BPw-NO7D.js">
+  <link rel="modulepreload" crossorigin href="/assets/navbar-CzCjlX-f.js">
   <link rel="modulepreload" crossorigin href="/assets/toast-BW1tHAZE.js">
   <link rel="modulepreload" crossorigin href="/assets/reveal-B9sycOXA.js">
-  <link rel="stylesheet" crossorigin href="/assets/theme-vV91_Y4P.css">
+  <link rel="stylesheet" crossorigin href="/assets/theme-wMTETVUz.css">
 </head>
 <body>
   <div id="navbar"></div>
   <div class="container">
-    <div id="loader"></div>
-
-    <div class="section-header mt-3" data-reveal>
-      <div>
-        <h2 class="section-title">Checkout</h2>
-        <p class="section-subtitle">Complete your order</p>
-      </div>
-    </div>
-
-    <div class="checkout-layout">
-      <div>
-        <div id="orderForm">
-          <div class="checkout-section">
-            <h3 class="checkout-section-title">
-              <span class="checkout-section-number">1</span>
-              Shipping Address
-            </h3>
-            <div class="form-group">
-              <label class="form-label" for="shippingAddress">Delivery address</label>
-              <textarea id="shippingAddress" class="form-textarea" rows="3" placeholder="Street, City, State, ZIP code"></textarea>
-            </div>
-          </div>
-
-          <div class="checkout-section">
-            <h3 class="checkout-section-title">
-              <span class="checkout-section-number">2</span>
-              Payment Method
-            </h3>
-            <div class="form-group">
-              <label class="form-label">Select payment</label>
-              <div class="payment-options">
-                <label class="payment-option selected" data-method="CREDIT_CARD">
-                  <input type="radio" name="paymentMethod" value="CREDIT_CARD" checked />
-                  <div class="payment-option-label">Credit Card</div>
-                </label>
-                <label class="payment-option" data-method="DEBIT_CARD">
-                  <input type="radio" name="paymentMethod" value="DEBIT_CARD" />
-                  <div class="payment-option-label">Debit Card</div>
-                </label>
-                <label class="payment-option" data-method="UPI">
-                  <input type="radio" name="paymentMethod" value="UPI" />
-                  <div class="payment-option-label">UPI</div>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <button id="placeOrderBtn" class="btn btn-primary btn-lg btn-block">Place Order</button>
-        </div>
-
-        <div id="paymentSection" class="hidden mt-3">
-          <div class="checkout-section">
-            <h3 class="checkout-section-title">
-              <span class="checkout-section-number">3</span>
-              Payment
-            </h3>
-            <div id="orderSummary" class="mb-3"></div>
-            <button id="simulatePaymentBtn" class="btn btn-success btn-lg btn-block">Simulate Payment</button>
-          </div>
-        </div>
-
-        <p id="msg" class="mt-2"></p>
-      </div>
-
-      <div class="order-summary-card">
-        <h3 class="cart-summary-title">Order Summary</h3>
-        <p class="text-center" style="color:var(--text-muted);font-size:14px;">Review items in your cart before placing the order.</p>
-      </div>
-    </div>
+    <p id="msg" class="mt-2"></p>
+    <div id="checkoutContent" style="display:none"></div>
   </div>
 
 </body>

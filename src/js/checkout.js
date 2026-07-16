@@ -1,24 +1,120 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
-import { showLoader, hideLoader } from "../components/loader.js";
 import { showToast } from "../components/toast.js";
 import api from "./api.js";
 
-showLoader("loader");
+const contentEl = document.getElementById("checkoutContent");
+const msg = document.getElementById("msg");
+
+const skCheckout = `
+  <div class="section-header mt-3" data-reveal>
+    <div>
+      <h2 class="section-title">Checkout</h2>
+      <p class="section-subtitle">Complete your order</p>
+    </div>
+  </div>
+  <div class="checkout-layout">
+    <div>
+      <div class="skeleton-form-fields">
+        <div class="skeleton-form-field">
+          <div class="skeleton skeleton-label"></div>
+          <div class="skeleton skeleton-textarea"></div>
+        </div>
+        <div class="skeleton-form-field">
+          <div class="skeleton skeleton-label"></div>
+          <div class="skeleton skeleton-input"></div>
+        </div>
+        <div class="skeleton skeleton-btn"></div>
+      </div>
+    </div>
+    <div>
+      <div class="skeleton skeleton-cart-summary"></div>
+    </div>
+  </div>
+`;
+
+contentEl.innerHTML = skCheckout;
+contentEl.style.display = "";
+
 await requireAuth();
 await renderNavbar("navbar");
-hideLoader("loader");
+
+contentEl.innerHTML = `
+  <div class="section-header mt-3" data-reveal>
+    <div>
+      <h2 class="section-title">Checkout</h2>
+      <p class="section-subtitle">Complete your order</p>
+    </div>
+  </div>
+
+  <div class="checkout-layout">
+    <div>
+      <div id="orderForm">
+        <div class="checkout-section">
+          <h3 class="checkout-section-title">
+            <span class="checkout-section-number">1</span>
+            Shipping Address
+          </h3>
+          <div class="form-group">
+            <label class="form-label" for="shippingAddress">Delivery address</label>
+            <textarea id="shippingAddress" class="form-textarea" rows="3" placeholder="Street, City, State, ZIP code"></textarea>
+          </div>
+        </div>
+
+        <div class="checkout-section">
+          <h3 class="checkout-section-title">
+            <span class="checkout-section-number">2</span>
+            Payment Method
+          </h3>
+          <div class="form-group">
+            <label class="form-label">Select payment</label>
+            <div class="payment-options">
+              <label class="payment-option selected" data-method="CREDIT_CARD">
+                <input type="radio" name="paymentMethod" value="CREDIT_CARD" checked />
+                <div class="payment-option-label">Credit Card</div>
+              </label>
+              <label class="payment-option" data-method="DEBIT_CARD">
+                <input type="radio" name="paymentMethod" value="DEBIT_CARD" />
+                <div class="payment-option-label">Debit Card</div>
+              </label>
+              <label class="payment-option" data-method="UPI">
+                <input type="radio" name="paymentMethod" value="UPI" />
+                <div class="payment-option-label">UPI</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button id="placeOrderBtn" class="btn btn-primary btn-lg btn-block">Place Order</button>
+      </div>
+
+      <div id="paymentSection" class="hidden mt-3">
+        <div class="checkout-section">
+          <h3 class="checkout-section-title">
+            <span class="checkout-section-number">3</span>
+            Payment
+          </h3>
+          <div id="orderSummary" class="mb-3"></div>
+          <button id="simulatePaymentBtn" class="btn btn-success btn-lg btn-block">Simulate Payment</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="order-summary-card">
+      <h3 class="cart-summary-title">Order Summary</h3>
+      <p class="text-center" style="color:var(--text-muted);font-size:14px;">Review items in your cart before placing the order.</p>
+    </div>
+  </div>
+`;
 
 const orderFormEl = document.getElementById("orderForm");
 const paymentSectionEl = document.getElementById("paymentSection");
 const orderSummaryEl = document.getElementById("orderSummary");
-const msg = document.getElementById("msg");
 const placeOrderBtn = document.getElementById("placeOrderBtn");
 const simulatePaymentBtn = document.getElementById("simulatePaymentBtn");
 
 let currentOrder = null;
 
-// Payment option selection
 document.querySelectorAll(".payment-option").forEach((opt) => {
   opt.addEventListener("click", () => {
     document.querySelectorAll(".payment-option").forEach((o) => o.classList.remove("selected"));

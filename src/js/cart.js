@@ -1,17 +1,28 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
-import { showLoader, hideLoader } from "../components/loader.js";
 import api, { getProductsCached } from "./api.js";
 
-showLoader("loader");
-
-const itemsEl = document.getElementById("cartItems");
-const summaryEl = document.getElementById("cartSummary");
-const summaryRowsEl = document.getElementById("cartSummaryRows");
+const contentEl = document.getElementById("cartContent");
 const msg = document.getElementById("msg");
-const checkoutBtn = document.getElementById("checkoutBtn");
 
 let productImageMap = null;
+
+const skItem = `<div class="skeleton skeleton-cart-item"></div>`;
+const skCart = `
+  <div class="section-header mt-3" data-reveal>
+    <div>
+      <h2 class="section-title">Shopping Cart</h2>
+      <p class="section-subtitle">Review your items before checkout</p>
+    </div>
+  </div>
+  <div class="skeleton-cart-layout">
+    <div class="skeleton-cart-items">${skItem.repeat(3)}</div>
+    <div class="skeleton skeleton-cart-summary"></div>
+  </div>
+`;
+
+contentEl.innerHTML = skCart;
+contentEl.style.display = "";
 
 async function buildProductImageMap() {
   if (productImageMap) return productImageMap;
@@ -31,28 +42,15 @@ function resolveImageUrl(item) {
   return "/placeholder.svg";
 }
 
-async function loadCart() {
-  try {
-    const res = await api.get("/cart");
-    await buildProductImageMap();
-    hideLoader("loader");
-    renderCart(res.data);
-  } catch (err) {
-    hideLoader("loader");
-    if (err.response?.status === 404) {
-      itemsEl.innerHTML = "";
-      summaryEl.classList.add("hidden");
-      msg.textContent = "Your cart is empty.";
-      msg.className = "text-center mt-3";
-    } else {
-      msg.textContent = "Failed to load cart — check console.";
-    }
-  }
-}
-
 function renderCart(items) {
   if (!items.length) {
-    itemsEl.innerHTML = `
+    contentEl.innerHTML = `
+      <div class="section-header mt-3" data-reveal>
+        <div>
+          <h2 class="section-title">Shopping Cart</h2>
+          <p class="section-subtitle">Review your items before checkout</p>
+        </div>
+      </div>
       <div class="empty-state">
         <div class="empty-state-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
@@ -61,17 +59,13 @@ function renderCart(items) {
         <p class="empty-state-desc">Looks like you haven't added anything yet.</p>
         <a href="/home.html" class="btn btn-primary">Browse Products</a>
       </div>`;
-    summaryEl.classList.add("hidden");
     return;
   }
-
-  msg.textContent = "";
-  summaryEl.classList.remove("hidden");
 
   let grandTotal = 0;
   let totalItems = 0;
 
-  itemsEl.innerHTML = items
+  const itemsHtml = items
     .map((item) => {
       grandTotal += item.totalPrice;
       totalItems += item.quantity;
@@ -95,7 +89,7 @@ function renderCart(items) {
     })
     .join("");
 
-  summaryRowsEl.innerHTML = `
+  const summaryHtml = `
     <div class="cart-summary-row">
       <span>Items (${totalItems})</span>
       <span>₹${grandTotal.toFixed(2)}</span>
@@ -109,7 +103,29 @@ function renderCart(items) {
       <span>₹${grandTotal.toFixed(2)}</span>
     </div>`;
 
-  itemsEl.querySelectorAll(".qtyMinus").forEach((btn) => {
+  contentEl.innerHTML = `
+    <div class="section-header mt-3" data-reveal>
+      <div>
+        <h2 class="section-title">Shopping Cart</h2>
+        <p class="section-subtitle">Review your items before checkout</p>
+      </div>
+    </div>
+    <div class="cart-layout">
+      <div id="cartItems">${itemsHtml}</div>
+      <div id="cartSummary" class="cart-summary">
+        <h3 class="cart-summary-title">Order Summary</h3>
+        <div id="cartSummaryRows">${summaryHtml}</div>
+        <div class="mt-3">
+          <button id="checkoutBtn" class="btn btn-primary btn-block btn-lg">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById("checkoutBtn").addEventListener("click", () => {
+    window.location.href = "/checkout.html";
+  });
+
+  contentEl.querySelectorAll(".qtyMinus").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       const input = e.target.closest(".cart-item").querySelector(".qtyInput");
       const val = parseInt(input.value);
@@ -117,14 +133,14 @@ function renderCart(items) {
     });
   });
 
-  itemsEl.querySelectorAll(".qtyPlus").forEach((btn) => {
+  contentEl.querySelectorAll(".qtyPlus").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       const input = e.target.closest(".cart-item").querySelector(".qtyInput");
       input.value = parseInt(input.value) + 1;
     });
   });
 
-  itemsEl.querySelectorAll(".qtyInput").forEach((input) => {
+  contentEl.querySelectorAll(".qtyInput").forEach((input) => {
     input.addEventListener("change", async (e) => {
       const card = e.target.closest(".cart-item");
       const productId = card.dataset.productId;
@@ -139,7 +155,7 @@ function renderCart(items) {
     });
   });
 
-  itemsEl.querySelectorAll(".removeBtn").forEach((btn) => {
+  contentEl.querySelectorAll(".removeBtn").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       const card = e.target.closest(".cart-item");
       const productId = card.dataset.productId;
@@ -154,8 +170,34 @@ function renderCart(items) {
   });
 }
 
-checkoutBtn.addEventListener("click", () => {
-  window.location.href = "/checkout.html";
-});
+async function loadCart() {
+  try {
+    const res = await api.get("/cart");
+    await buildProductImageMap();
+    renderCart(res.data);
+  } catch (err) {
+    if (err.response?.status === 404) {
+      contentEl.innerHTML = `
+        <div class="section-header mt-3" data-reveal>
+          <div>
+            <h2 class="section-title">Shopping Cart</h2>
+            <p class="section-subtitle">Review your items before checkout</p>
+          </div>
+        </div>
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          </div>
+          <h3 class="empty-state-title">Your cart is empty</h3>
+          <p class="empty-state-desc">Looks like you haven't added anything yet.</p>
+          <a href="/home.html" class="btn btn-primary">Browse Products</a>
+        </div>`;
+      msg.textContent = "";
+    } else {
+      contentEl.style.display = "none";
+      msg.textContent = "Failed to load cart — check console.";
+    }
+  }
+}
 
 await Promise.all([requireAuth(), renderNavbar("navbar"), loadCart()]);
