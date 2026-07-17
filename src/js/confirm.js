@@ -1,13 +1,19 @@
 import { initTheme } from "./theme.js";
 initTheme();
 
-import { doConfirmSignUp } from "./auth.js";
+import { doConfirmSignUp, doResendSignUp, doSignIn, isAdmin } from "./auth.js";
+import api from "./api.js";
+
+function warmUpLambdas() {
+  api.get("/cart").catch(() => {});
+  api.get("/orders").catch(() => {});
+}
 
 const emailInput = document.getElementById("email");
 const codeInput = document.getElementById("code");
 const msg = document.getElementById("msg");
+const resendBtn = document.getElementById("resendBtn");
 
-// prefill email if coming from signup
 const pending = sessionStorage.getItem("pendingEmail");
 if (pending) emailInput.value = pending;
 
@@ -25,12 +31,57 @@ document.getElementById("confirmBtn").addEventListener("click", async () => {
   const result = await doConfirmSignUp(email, code);
 
   if (result.success) {
-    msg.textContent = "Account confirmed! Redirecting to login...";
-    msg.className = "success";
+    const password = sessionStorage.getItem("pendingPassword");
     sessionStorage.removeItem("pendingEmail");
-    setTimeout(() => (window.location.href = "/login.html"), 1500);
+    sessionStorage.removeItem("pendingPassword");
+
+    if (password) {
+      msg.textContent = "Verified! Logging you in...";
+      msg.className = "success";
+      const loginResult = await doSignIn(email, password);
+      if (loginResult.success) {
+        const admin = await isAdmin();
+        warmUpLambdas();
+        setTimeout(() => {
+          window.location.href = admin ? "/admin/dashboard.html" : "/home.html";
+        }, 600);
+      } else {
+        msg.textContent = "Verified! Redirecting to login...";
+        msg.className = "success";
+        setTimeout(() => (window.location.href = "/login.html"), 1000);
+      }
+    } else {
+      msg.textContent = "Verified! Redirecting to login...";
+      msg.className = "success";
+      setTimeout(() => (window.location.href = "/login.html"), 1000);
+    }
   } else {
     msg.textContent = result.error;
     msg.className = "error";
   }
+});
+
+resendBtn.addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+  if (!email) {
+    msg.textContent = "Enter your email first.";
+    msg.className = "error";
+    return;
+  }
+
+  resendBtn.disabled = true;
+  resendBtn.textContent = "Sending...";
+
+  const result = await doResendSignUp(email);
+
+  if (result.success) {
+    msg.textContent = `A new code has been sent to ${email}.`;
+    msg.className = "success";
+  } else {
+    msg.textContent = result.error;
+    msg.className = "error";
+  }
+
+  resendBtn.textContent = "Resend Code";
+  setTimeout(() => { resendBtn.disabled = false; }, 30000);
 });

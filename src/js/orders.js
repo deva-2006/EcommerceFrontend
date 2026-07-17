@@ -1,12 +1,13 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
-import api from "./api.js";
+import api, { getProductsCached } from "./api.js";
 
 const contentEl = document.getElementById("ordersContent");
 const msg = document.getElementById("msg");
 
 let allOrders = [];
 let searchInput = null;
+let productImageMap = null;
 
 const skStat = `<div class="skeleton skeleton-order-stat"></div>`;
 const skOrder = `<div class="skeleton skeleton-order-card"></div>`;
@@ -18,10 +19,48 @@ const skOrders = `
 contentEl.innerHTML = skOrders;
 contentEl.style.display = "";
 
+async function buildProductImageMap() {
+  if (productImageMap) return productImageMap;
+  try {
+    const res = await getProductsCached();
+    const products = (res.data || []).filter(Boolean);
+    const map = new Map();
+    for (const p of products) {
+      if (p.productId && p.imageUrl) map.set(p.productId, p.imageUrl);
+    }
+    productImageMap = map;
+  } catch (e) {
+    productImageMap = new Map();
+  }
+  return productImageMap;
+}
+
+function resolveImageUrl(productId) {
+  if (productImageMap && productId) return productImageMap.get(productId) || "/placeholder.svg";
+  return "/placeholder.svg";
+}
+
+function renderOrderItem(i) {
+  const img = resolveImageUrl(i.productId);
+  return `
+    <div class="order-item-row">
+      <div class="order-item-left">
+        <a href="/product.html?id=${i.productId}" class="order-item-img-link">
+          <img src="${img}" alt="${i.productName}" class="order-item-img" onerror="this.src='/placeholder.svg'" />
+        </a>
+        <div class="order-item-details">
+          <a href="/product.html?id=${i.productId}" class="order-item-name">${i.productName}</a>
+          <span class="order-item-qty">× ${i.quantity}</span>
+        </div>
+      </div>
+      <span class="order-item-price">₹${i.price}</span>
+    </div>`;
+}
+
 function renderOrders(orders) {
   if (orders.length === 0) {
     contentEl.innerHTML = `
-      <div class="section-header mt-3" data-reveal>
+      <div class="section-header" data-reveal>
         <div>
           <h2 class="section-title">My Orders</h2>
           <p class="section-subtitle">Track and manage your orders</p>
@@ -65,11 +104,7 @@ function renderOrders(orders) {
             View items
           </button>
           <div class="order-items-list" style="display:none;">
-            ${o.items.map((i) => `
-              <div class="order-item-row">
-                <span>${i.productName} × ${i.quantity}</span>
-                <span>₹${i.price}</span>
-              </div>`).join("")}
+            ${o.items.map((i) => renderOrderItem(i)).join("")}
           </div>
         </div>
       </div>`
@@ -77,7 +112,7 @@ function renderOrders(orders) {
     .join("");
 
   contentEl.innerHTML = `
-    <div class="section-header mt-3" data-reveal>
+    <div class="section-header" data-reveal>
       <div>
         <h2 class="section-title">My Orders</h2>
         <p class="section-subtitle">Track and manage your orders</p>
@@ -127,11 +162,7 @@ function wireSearch() {
                 View items
               </button>
               <div class="order-items-list" style="display:none;">
-                ${o.items.map((i) => `
-                  <div class="order-item-row">
-                    <span>${i.productName} × ${i.quantity}</span>
-                    <span>₹${i.price}</span>
-                  </div>`).join("")}
+                ${o.items.map((i) => renderOrderItem(i)).join("")}
               </div>
             </div>
           </div>`
@@ -157,6 +188,8 @@ const [, , ordersRes] = await Promise.all([
   api.get("/orders").catch((err) => err)
 ]);
 
+await buildProductImageMap();
+
 if (ordersRes instanceof Error || ordersRes?.isAxiosError) {
   if (ordersRes.response?.status === 404) {
     allOrders = [];
@@ -166,6 +199,6 @@ if (ordersRes instanceof Error || ordersRes?.isAxiosError) {
     msg.textContent = "Failed to load orders — check console.";
   }
 } else {
-  allOrders = ordersRes.data || [];
+  allOrders = (ordersRes.data || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   renderOrders(allOrders);
 }

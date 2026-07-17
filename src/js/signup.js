@@ -23,9 +23,13 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
   if (result.success) {
     msg.textContent = "Signup successful! Check your email for a code.";
     msg.className = "success";
-    // pass email forward to confirm page
     sessionStorage.setItem("pendingEmail", email);
     setTimeout(() => (window.location.href = "/confirm.html"), 1500);
+  } else if (result.code === "UsernameExistsException") {
+    sessionStorage.setItem("pendingEmail", email);
+    sessionStorage.setItem("pendingPassword", password);
+    await doResendSignUp(email);
+    window.location.href = "/confirm.html";
   } else {
     msg.textContent = result.error;
     msg.className = "error";

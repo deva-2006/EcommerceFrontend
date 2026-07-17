@@ -1,12 +1,14 @@
 import "./amplify-config.js";
-import { signUp, confirmSignUp, signIn, signOut, fetchAuthSession, fetchUserAttributes } from "aws-amplify/auth";
+import { signUp, confirmSignUp, signIn, signOut, fetchAuthSession, fetchUserAttributes as _fetchUserAttributes, resendSignUpCode } from "aws-amplify/auth";
+
+export { _fetchUserAttributes as fetchUserAttributes };
 
 let _cachedAttrs = null;
 
 // ---- GET USER ATTRIBUTES (cached per session, avoids repeat Lambda calls) ----
 export async function getCachedUserAttributes() {
   if (_cachedAttrs) return _cachedAttrs;
-  _cachedAttrs = await fetchUserAttributes();
+  _cachedAttrs = await _fetchUserAttributes();
   return _cachedAttrs;
 }
 
@@ -25,7 +27,7 @@ export async function doSignUp(email, password) {
     return { success: true };
   } catch (err) {
     console.error("SignUp error:", err);
-    return { success: false, error: err.message };
+    return { success: false, error: err.message, code: err.name };
   }
 }
 
@@ -36,6 +38,17 @@ export async function doConfirmSignUp(email, code) {
     return { success: true };
   } catch (err) {
     console.error("Confirm error:", err);
+    return { success: false, error: err.message };
+  }
+}
+
+// ---- RESEND SIGN UP CODE ----
+export async function doResendSignUp(email) {
+  try {
+    await resendSignUpCode({ username: email });
+    return { success: true };
+  } catch (err) {
+    console.error("ResendSignUp error:", err);
     return { success: false, error: err.message };
   }
 }
@@ -53,7 +66,7 @@ export async function doSignIn(email, password) {
     return { success: true };
   } catch (err) {
     console.error("SignIn error:", err);
-    return { success: false, error: err.message };
+    return { success: false, error: err.message, code: err.name };
   }
 }
 

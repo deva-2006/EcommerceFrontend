@@ -7,6 +7,7 @@ const contentEl = document.getElementById("homeContent");
 const msg = document.getElementById("msg");
 
 let allProducts = [];
+let cartMap = new Map();
 let slideshowInterval = null;
 
 const skCard = `<div class="skeleton-product-card"><div class="skeleton skeleton-img"></div><div class="skeleton-body"><div class="skeleton" style="height:14px;width:80%"></div><div class="skeleton" style="height:12px;width:60%"></div><div class="skeleton" style="height:12px;width:30%"></div></div></div>`;
@@ -17,6 +18,71 @@ contentEl.innerHTML = `
 `;
 contentEl.style.display = "";
 
+async function fetchCartWithRetry(retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await api.get("/cart");
+      return res;
+    } catch {
+      if (i === retries - 1) return { data: [] };
+      await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+    }
+  }
+}
+
+async function refreshCartMap() {
+  const res = await fetchCartWithRetry();
+  const items = res.data || [];
+  cartMap = new Map();
+  for (const item of items) {
+    cartMap.set(item.productId, item);
+  }
+}
+
+function wireCardQtyControls(card) {
+  const controls = card.querySelector(".card-qty-controls");
+  if (!controls) return;
+  const input = controls.querySelector(".card-qty-input");
+  const pid = card.dataset.productId;
+
+  controls.querySelector(".card-qty-minus").addEventListener("click", async () => {
+    const val = parseInt(input.value);
+    if (val <= 1) return;
+    input.value = val - 1;
+    try {
+      await api.put(`/cart/${pid}?quantity=${input.value}`);
+      cartMap.set(pid, { ...cartMap.get(pid), quantity: parseInt(input.value) });
+    } catch {
+      input.value = val;
+    }
+  });
+
+  controls.querySelector(".card-qty-plus").addEventListener("click", async () => {
+    const val = parseInt(input.value);
+    input.value = val + 1;
+    try {
+      await api.put(`/cart/${pid}?quantity=${input.value}`);
+      cartMap.set(pid, { ...cartMap.get(pid), quantity: parseInt(input.value) });
+    } catch {
+      input.value = val;
+    }
+  });
+}
+
+function renderCardAction(p) {
+  const cartItem = cartMap.get(p.productId);
+  if (cartItem) {
+    return `
+      <div class="card-qty-controls">
+        <button class="card-qty-btn card-qty-minus" type="button">&minus;</button>
+        <input type="number" min="1" value="${cartItem.quantity}" class="card-qty-input" />
+        <button class="card-qty-btn card-qty-plus" type="button">&plus;</button>
+      </div>
+      <span class="card-in-cart-label">In cart</span>`;
+  }
+  return `<button class="btn btn-primary btn-sm product-card-action add-to-cart-btn" data-product-id="${p.productId}">Add to Cart</button>`;
+}
+
 function renderProductGrid(products) {
   if (products.length === 0) {
     return `<p style="color:var(--text-muted);text-align:center;padding:40px 0;">No products match your search.</p>`;
@@ -25,7 +91,7 @@ function renderProductGrid(products) {
   const gridHtml = products
     .map(
       (p) => `
-      <div class="product-card">
+      <div class="product-card" data-product-id="${p.productId}">
         <a href="/product.html?id=${p.productId}" class="product-card-img-link">
           <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" onerror="this.src='/placeholder.svg'" />
         </a>
@@ -35,9 +101,7 @@ function renderProductGrid(products) {
           <p class="product-card-desc">${p.description}</p>
           <div class="product-card-footer">
             <span class="product-card-price">₹${p.price}</span>
-            <button class="btn btn-primary btn-sm product-card-action add-to-cart-btn" data-product-id="${p.productId}">
-              Add to Cart
-            </button>
+            <div class="product-card-action-wrap">${renderCardAction(p)}</div>
           </div>
         </div>
       </div>`
@@ -45,6 +109,55 @@ function renderProductGrid(products) {
     .join("");
 
   return gridHtml;
+}
+
+function wireAllCards() {
+  contentEl.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const productId = btn.dataset.productId;
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="btn-spinner"></span> Adding...';
+      btn.classList.add("btn-loading");
+
+      try {
+        await api.post("/cart", { productId, quantity: 1 });
+        cartMap.set(productId, { productId, quantity: 1 });
+
+        btn.classList.remove("btn-loading");
+        btn.classList.add("btn-added");
+        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Added';
+
+        setTimeout(() => {
+          const wrap = btn.closest(".product-card-action-wrap");
+          if (wrap) {
+            wrap.innerHTML = `
+              <div class="card-qty-controls">
+                <button class="card-qty-btn card-qty-minus" type="button">&minus;</button>
+                <input type="number" min="1" value="1" class="card-qty-input" />
+                <button class="card-qty-btn card-qty-plus" type="button">&plus;</button>
+              </div>
+              <span class="card-in-cart-label">In cart</span>`;
+            wireCardQtyControls(wrap.closest(".product-card"));
+          }
+        }, 1000);
+      } catch (err) {
+        btn.disabled = false;
+        btn.classList.remove("btn-loading");
+        btn.innerHTML = "Add to Cart";
+        msg.textContent = err.response?.data?.message || "Failed to add to cart.";
+        msg.className = "error";
+        setTimeout(() => { msg.textContent = ""; msg.className = ""; }, 3000);
+      }
+    });
+  });
+
+  contentEl.querySelectorAll(".product-card").forEach((card) => {
+    if (card.querySelector(".card-qty-controls")) {
+      wireCardQtyControls(card);
+    }
+  });
 }
 
 function renderPage(products) {
@@ -78,35 +191,7 @@ function renderPage(products) {
     <div id="productList" class="product-grid">${gridHtml}</div>
   `;
 
-  contentEl.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      e.preventDefault();
-      const productId = btn.dataset.productId;
-      const originalText = btn.textContent;
-
-      btn.disabled = true;
-      btn.innerHTML = '<span class="btn-spinner"></span> Adding...';
-      btn.classList.add("btn-loading");
-
-      try {
-        await api.post("/cart", { productId, quantity: 1 });
-        btn.innerHTML = "Added ✓";
-        setTimeout(() => {
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-          btn.classList.remove("btn-loading");
-        }, 1500);
-      } catch (err) {
-        btn.disabled = false;
-        btn.innerHTML = originalText;
-        btn.classList.remove("btn-loading");
-        msg.textContent = err.response?.data?.message || "Failed to add to cart.";
-        msg.className = "error";
-        setTimeout(() => { msg.textContent = ""; msg.className = ""; }, 3000);
-      }
-    });
-  });
-
+  wireAllCards();
   initSlideshow(products);
 }
 
@@ -205,6 +290,7 @@ if (productsRes instanceof Error) {
   msg.textContent = "Failed to load products — check console.";
 } else {
   allProducts = productsRes.data || [];
+  await refreshCartMap();
   renderPage(allProducts);
   applySearchFromUrl();
 }

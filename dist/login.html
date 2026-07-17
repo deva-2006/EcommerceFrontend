@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShopVibe — Login</title>
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
-  <script type="module" crossorigin src="/assets/login-CEnknfjB.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/theme-B0SAcDWM.js">
-  <link rel="stylesheet" crossorigin href="/assets/theme-wMTETVUz.css">
+  <script type="module" crossorigin src="./assets/login-HgAsWXEP.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/theme-DSUwOvbB.js">
+  <link rel="modulepreload" crossorigin href="./assets/api-B1gixMfi.js">
+  <link rel="stylesheet" crossorigin href="./assets/theme-BqMZE9Xi.css">
 </head>
 <body class="no-header">
   <div class="auth-page">
@@ -36,6 +37,16 @@
       <button id="loginBtn" class="btn btn-primary btn-block btn-lg mt-1">Sign In</button>
 
       <p id="msg" class="mt-2"></p>
+
+      <div id="verifySection" class="hidden mt-2">
+        <div class="form-group">
+          <label class="form-label">Verification code</label>
+          <input type="text" id="verifyCode" class="form-input" placeholder="Enter 6-digit code" />
+        </div>
+        <button id="verifyBtn" class="btn btn-primary btn-block btn-lg mt-1">Verify & Sign In</button>
+        <p id="verifyMsg" class="mt-2"></p>
+        <button id="resendBtn" class="btn btn-ghost btn-sm mt-2" style="width:100%;">Resend Code</button>
+      </div>
 
       <p id="signupLink" class="auth-footer">
         Don't have an account? <a href="/signup.html">Create one</a>

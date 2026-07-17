@@ -3,6 +3,7 @@ import { resolve } from "path";
 
 export default defineConfig({
   root: "src",
+  base: "./",
   build: {
     target: "es2022",
     outDir: "../dist",

@@ -55,7 +55,7 @@ function renderRelated(currentProduct, allProducts) {
     )
     .join("");
 
-  contentEl.innerHTML += `
+  contentEl.insertAdjacentHTML("beforeend", `
     <div class="mt-3">
       <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
     </div>
@@ -65,7 +65,49 @@ function renderRelated(currentProduct, allProducts) {
       </div>
       <div class="product-grid">${relatedGrid}</div>
     </section>
-  `;
+  `);
+}
+
+function wireQtyControls(root) {
+  const controls = root.querySelector(".product-qty-controls");
+  if (!controls) return;
+  const input = controls.querySelector(".qtyInput");
+  const addMsg = document.getElementById("addToCartMsg");
+
+  controls.querySelector(".qtyMinus").addEventListener("click", async () => {
+    const val = parseInt(input.value);
+    if (val <= 1) return;
+    input.value = val - 1;
+    try {
+      await api.put(`/cart/${productId}?quantity=${input.value}`);
+    } catch (err) {
+      input.value = val;
+      addMsg.textContent = err.response?.data?.message || "Update failed.";
+      addMsg.className = "error";
+    }
+  });
+
+  controls.querySelector(".qtyPlus").addEventListener("click", async () => {
+    const val = parseInt(input.value);
+    input.value = val + 1;
+    try {
+      await api.put(`/cart/${productId}?quantity=${input.value}`);
+    } catch (err) {
+      input.value = val;
+      addMsg.textContent = err.response?.data?.message || "Update failed.";
+      addMsg.className = "error";
+    }
+  });
+
+  input.addEventListener("change", async () => {
+    const qty = input.value;
+    try {
+      await api.put(`/cart/${productId}?quantity=${qty}`);
+    } catch (err) {
+      addMsg.textContent = err.response?.data?.message || "Update failed.";
+      addMsg.className = "error";
+    }
+  });
 }
 
 if (!productId) {
@@ -75,6 +117,18 @@ if (!productId) {
   contentEl.innerHTML = skProduct;
   contentEl.style.display = "";
 
+  async function fetchCartWithRetry(retries = 3) {
+    for (let i = 0; i < retries; i++) {
+      try {
+        const res = await api.get("/cart");
+        return res;
+      } catch (err) {
+        if (i === retries - 1) return { data: [] };
+        await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+      }
+    }
+  }
+
   try {
     const [, , productRes, inventoryRes] = await Promise.all([
       requireAuth(),
@@ -82,6 +136,7 @@ if (!productId) {
       api.get(`/products/${productId}`).catch((err) => ({ failed: true, err })),
       api.get(`/inventory/${productId}`).catch((err) => ({ failed: true, err }))
     ]);
+    const cartRes = await fetchCartWithRetry();
 
     if (productRes.failed) {
       contentEl.style.display = "none";
@@ -95,6 +150,22 @@ if (!productId) {
         stockQty = inventoryRes.data.quantity;
         inStock = stockQty > 0;
       }
+
+      const cartItems = cartRes.data || [];
+      const cartItem = cartItems.find((ci) => ci.productId === productId);
+      const inCart = !!cartItem;
+      const cartQty = cartItem ? cartItem.quantity : 0;
+
+      const actionHtml = !inStock
+        ? `<button id="addToCartBtn" class="btn btn-primary btn-sm" disabled>Out of Stock</button>`
+        : inCart
+          ? `<div class="cart-qty-controls product-qty-controls">
+              <button class="cart-qty-btn qtyMinus" type="button">&minus;</button>
+              <input type="number" min="1" value="${cartQty}" class="cart-qty-input qtyInput" />
+              <button class="cart-qty-btn qtyPlus" type="button">&plus;</button>
+            </div>
+            <span class="in-cart-label">In cart</span>`
+          : `<button id="addToCartBtn" class="btn btn-primary btn-sm">Add to Cart</button>`;
 
       contentEl.innerHTML = `
         <div class="product-detail">
@@ -110,44 +181,57 @@ if (!productId) {
               <span class="stock-dot"></span>
               ${stockQty !== null ? (inStock ? `${stockQty} in stock` : "Out of stock") : "Stock info unavailable"}
             </div>
-            <button id="addToCartBtn" class="btn btn-primary btn-lg" ${!inStock ? "disabled" : ""}>
-              ${inStock ? "Add to Cart" : "Out of Stock"}
-            </button>
-            <p id="addToCartMsg" class="mt-2"></p>
+            <div class="product-detail-actions">
+              ${actionHtml}
+            </div>
+            <p id="addToCartMsg"></p>
           </div>
         </div>
         <div class="mt-3">
           <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
         </div>`;
 
-      const addBtn = document.getElementById("addToCartBtn");
-      addBtn.addEventListener("click", async () => {
-        const addMsg = document.getElementById("addToCartMsg");
+      if (inStock && !inCart) {
+        const addBtn = document.getElementById("addToCartBtn");
+        addBtn.addEventListener("click", async () => {
+          const addMsg = document.getElementById("addToCartMsg");
 
-        addBtn.disabled = true;
-        addBtn.innerHTML = '<span class="btn-spinner"></span> Adding...';
-        addBtn.classList.add("btn-loading");
+          addBtn.disabled = true;
+          addBtn.classList.add("btn-loading");
+          addBtn.innerHTML = '<span class="btn-spinner"></span> Adding...';
 
-        try {
-          await api.post("/cart", { productId, quantity: 1 });
-          addBtn.innerHTML = "Added ✓";
-          addMsg.textContent = "Added to cart!";
-          addMsg.className = "success mt-2";
-          setTimeout(() => {
-            addBtn.disabled = false;
-            addBtn.innerHTML = "Add to Cart";
+          try {
+            await api.post("/cart", { productId, quantity: 1 });
             addBtn.classList.remove("btn-loading");
+            addBtn.classList.add("btn-added");
+            addBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Added to Cart';
             addMsg.textContent = "";
-            addMsg.className = "";
-          }, 1500);
-        } catch (err) {
-          addBtn.disabled = false;
-          addBtn.innerHTML = "Add to Cart";
-          addBtn.classList.remove("btn-loading");
-          addMsg.textContent = err.response?.data?.message || "Failed to add to cart.";
-          addMsg.className = "error mt-2";
-        }
-      });
+            setTimeout(() => {
+              const actionsEl = document.querySelector(".product-detail-actions");
+              if (actionsEl) {
+                actionsEl.innerHTML = `
+                  <div class="cart-qty-controls product-qty-controls">
+                    <button class="cart-qty-btn qtyMinus" type="button">&minus;</button>
+                    <input type="number" min="1" value="1" class="cart-qty-input qtyInput" />
+                    <button class="cart-qty-btn qtyPlus" type="button">&plus;</button>
+                  </div>
+                  <span class="in-cart-label">In cart</span>`;
+                wireQtyControls(actionsEl);
+              }
+            }, 1000);
+          } catch (err) {
+            addBtn.disabled = false;
+            addBtn.classList.remove("btn-loading");
+            addBtn.innerHTML = "Add to Cart";
+            addMsg.textContent = err.response?.data?.message || "Failed to add to cart.";
+            addMsg.className = "error";
+          }
+        });
+      }
+
+      if (inCart) {
+        wireQtyControls(contentEl);
+      }
 
       getProductsCached()
         .then((res) => renderRelated(p, res.data || []))
