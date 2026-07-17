@@ -1,4 +1,4 @@
-import{i as o,g as s,d as c,r,t as m}from"./theme-DSUwOvbB.js";function l(e){const n=document.getElementById(e);n.innerHTML=""}o();function g(){const e=document.getElementById("adminThemeToggle");e&&e.addEventListener("click",()=>{const n=m();e.textContent=n==="dark"?"Light":"Dark"})}const a=document.getElementById("navbar");a&&(a.innerHTML=`
+import{i as o,g as s,d as c,r,t as m}from"./theme-BCgSOEBZ.js";function l(e){const n=document.getElementById(e);n.innerHTML=""}o();function g(){const e=document.getElementById("adminThemeToggle");e&&e.addEventListener("click",()=>{const n=m();e.textContent=n==="dark"?"Light":"Dark"})}const a=document.getElementById("navbar");a&&(a.innerHTML=`
     <header class="header">
       <div class="header-inner">
         <a href="/admin/dashboard.html" class="nav-brand">
