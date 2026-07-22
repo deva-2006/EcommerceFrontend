@@ -50,7 +50,7 @@ contentEl.innerHTML = `
   <div class="checkout-layout">
     <div>
       <div id="orderForm">
-        <div class="checkout-section">
+        <div class="checkout-section" id="step1">
           <h3 class="checkout-section-title">
             <span class="checkout-section-number">1</span>
             Shipping Address
@@ -59,9 +59,10 @@ contentEl.innerHTML = `
             <label class="form-label" for="shippingAddress">Delivery address</label>
             <textarea id="shippingAddress" class="form-textarea" rows="3" placeholder="Street, City, State, ZIP code"></textarea>
           </div>
+          <button id="nextStep2Btn" class="btn btn-primary btn-lg btn-block mt-3">Continue to Payment</button>
         </div>
 
-        <div class="checkout-section">
+        <div class="checkout-section hidden" id="step2">
           <h3 class="checkout-section-title">
             <span class="checkout-section-number">2</span>
             Payment Method
@@ -83,9 +84,11 @@ contentEl.innerHTML = `
               </label>
             </div>
           </div>
+          <div style="display: flex; gap: 8px; margin-top: 16px;">
+            <button id="backStep1Btn" class="btn btn-outline" style="flex: 1;">Back</button>
+            <button id="placeOrderBtn" class="btn btn-primary" style="flex: 2;">Place Order</button>
+          </div>
         </div>
-
-        <button id="placeOrderBtn" class="btn btn-primary btn-lg btn-block">Place Order</button>
       </div>
 
       <div id="paymentSection" class="hidden mt-3">
@@ -112,6 +115,30 @@ const paymentSectionEl = document.getElementById("paymentSection");
 const orderSummaryEl = document.getElementById("orderSummary");
 const placeOrderBtn = document.getElementById("placeOrderBtn");
 const simulatePaymentBtn = document.getElementById("simulatePaymentBtn");
+
+const step1El = document.getElementById("step1");
+const step2El = document.getElementById("step2");
+const nextStep2Btn = document.getElementById("nextStep2Btn");
+const backStep1Btn = document.getElementById("backStep1Btn");
+
+if (nextStep2Btn) {
+  nextStep2Btn.addEventListener("click", () => {
+    if (!document.getElementById("shippingAddress").value.trim()) {
+      msg.textContent = "Please enter a shipping address.";
+      msg.className = "error mt-2";
+      return;
+    }
+    msg.textContent = "";
+    step1El.classList.add("hidden");
+    step2El.classList.remove("hidden");
+  });
+}
+if (backStep1Btn) {
+  backStep1Btn.addEventListener("click", () => {
+    step2El.classList.add("hidden");
+    step1El.classList.remove("hidden");
+  });
+}
 
 let currentOrder = null;
 

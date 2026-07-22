@@ -1,4 +1,4 @@
-import{i as p,g as s,t as v,d as c,r as u}from"./theme-CUIVG31D.js";function b(e){const n=document.getElementById(e);n.innerHTML=""}p();const i=window.location.pathname;function y(){const e=document.getElementById("adminThemeToggle");e&&e.addEventListener("click",()=>{const n=v();e.textContent=n==="dark"?"Light":"Dark"})}function m(){const e=document.getElementById("adminSidebar"),n=document.getElementById("adminSidebarBackdrop");e&&e.classList.remove("open"),n&&n.classList.remove("open")}const g=document.getElementById("navbar");if(g){g.innerHTML=`
+import{i as u,g as c,t as v,d as m,r as b}from"./theme-CTJ2Kx7C.js";import{a as d}from"./api-0-2fa9mm.js";function y(e){const n=document.getElementById(e);n.innerHTML=""}u();const i=window.location.pathname;function k(){const e=document.getElementById("adminThemeToggle");e&&e.addEventListener("click",()=>{const n=v();e.textContent=n==="dark"?"Light":"Dark"})}function g(){const e=document.getElementById("adminSidebar"),n=document.getElementById("adminSidebarBackdrop");e&&e.classList.remove("open"),n&&n.classList.remove("open")}const h=document.getElementById("navbar");if(h){h.innerHTML=`
     <header class="header">
       <div class="header-inner">
         <a href="/admin/dashboard.html" class="nav-brand">
@@ -6,7 +6,7 @@ import{i as p,g as s,t as v,d as c,r as u}from"./theme-CUIVG31D.js";function b(e
           ShopVibe Admin
         </a>
         <nav class="nav-actions">
-          <button id="adminThemeToggle" class="btn btn-ghost btn-sm">${s()==="dark"?"Light":"Dark"}</button>
+          <button id="adminThemeToggle" class="btn btn-ghost btn-sm">${c()==="dark"?"Light":"Dark"}</button>
           <span class="nav-user-avatar" id="adminProfileTrigger">A</span>
           <button id="adminLogoutBtn" class="btn btn-ghost btn-sm sign-out-desktop">Sign Out</button>
         </nav>
@@ -20,7 +20,7 @@ import{i as p,g as s,t as v,d as c,r as u}from"./theme-CUIVG31D.js";function b(e
       </div>
       <button id="adminMobileThemeToggle" class="mobile-profile-dropdown-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        ${s()==="dark"?"Light Mode":"Dark Mode"}
+        ${c()==="dark"?"Light Mode":"Dark Mode"}
       </button>
       <a href="/home.html" class="mobile-profile-dropdown-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -50,4 +50,4 @@ import{i as p,g as s,t as v,d as c,r as u}from"./theme-CUIVG31D.js";function b(e
         <span>Orders</span>
       </a>
     </nav>
-    <div class="site-credit">Deva S</div>`,y();const e=document.getElementById("adminMobileThemeToggle");e&&e.addEventListener("click",()=>{const t=v();e.childNodes[e.childNodes.length-1].textContent=t==="dark"?"Light Mode":"Dark Mode";const l=document.getElementById("adminThemeToggle");l&&(l.textContent=t==="dark"?"Light":"Dark")}),document.getElementById("adminLogoutBtn").addEventListener("click",async()=>{await c(),window.location.href="/login.html"});const n=document.getElementById("adminMobileLogoutBtn");n&&n.addEventListener("click",async()=>{await c(),window.location.href="/login.html"});const d=document.getElementById("adminProfileTrigger"),o=document.getElementById("adminMobileProfileDropdown");d&&o&&(d.addEventListener("click",t=>{t.preventDefault(),t.stopPropagation(),o.classList.toggle("open")}),document.addEventListener("click",t=>{!o.contains(t.target)&&!d.contains(t.target)&&o.classList.remove("open")}))}u().then(e=>{e&&b("loader")});const h=document.getElementById("adminSidebarToggle"),r=document.getElementById("adminSidebar"),a=document.getElementById("adminSidebarBackdrop");h&&r&&(h.addEventListener("click",()=>{r.classList.toggle("open"),a&&a.classList.toggle("open")}),a&&a.addEventListener("click",m),r.querySelectorAll("a").forEach(e=>{e.addEventListener("click",m)}));
+    <div class="site-credit">Deva S</div>`,k();const e=document.getElementById("adminMobileThemeToggle");e&&e.addEventListener("click",()=>{const t=v();e.childNodes[e.childNodes.length-1].textContent=t==="dark"?"Light Mode":"Dark Mode";const s=document.getElementById("adminThemeToggle");s&&(s.textContent=t==="dark"?"Light":"Dark")}),document.getElementById("adminLogoutBtn").addEventListener("click",async()=>{await m(),window.location.href="/login.html"});const n=document.getElementById("adminMobileLogoutBtn");n&&n.addEventListener("click",async()=>{await m(),window.location.href="/login.html"});const r=document.getElementById("adminProfileTrigger"),o=document.getElementById("adminMobileProfileDropdown");r&&o&&(r.addEventListener("click",t=>{t.preventDefault(),t.stopPropagation(),o.classList.toggle("open")}),document.addEventListener("click",t=>{!o.contains(t.target)&&!r.contains(t.target)&&o.classList.remove("open")}))}b().then(e=>{e&&(y("loader"),d&&typeof d.warmUpLambdas=="function"&&d.warmUpLambdas())});const p=document.getElementById("adminSidebarToggle"),l=document.getElementById("adminSidebar"),a=document.getElementById("adminSidebarBackdrop");p&&l&&(p.addEventListener("click",()=>{l.classList.toggle("open"),a&&a.classList.toggle("open")}),a&&a.addEventListener("click",g),l.querySelectorAll("a").forEach(e=>{e.addEventListener("click",g)}));

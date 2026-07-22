@@ -1,6 +1,8 @@
 import { requireAuth } from "./auth.js";
-import { renderNavbar } from "../components/navbar.js";
-import { getProductsCached } from "./api.js";
+import { renderNavbar, updateCartBadge } from "../components/navbar.js";
+import { getProductsCached, warmUpLambdas } from "./api.js";
+import { setupHoverPrefetch, prefetchRoutes } from "./prefetch.js";
+import { isInWishlist, toggleWishlist } from "./wishlist-helper.js";
 import api from "./api.js";
 
 const contentEl = document.getElementById("homeContent");
@@ -37,6 +39,7 @@ async function refreshCartMap() {
   for (const item of items) {
     cartMap.set(item.productId, item);
   }
+  updateCartBadge(items.length);
 }
 
 function wireCardQtyControls(card) {
@@ -93,8 +96,13 @@ function renderProductGrid(products) {
       (p) => `
       <div class="product-card" data-product-id="${p.productId}">
         <a href="/product.html?id=${p.productId}" class="product-card-img-link">
-          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" onerror="this.src='/placeholder.svg'" />
+          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" loading="lazy" onerror="this.src='/placeholder.svg'" />
         </a>
+        <button class="product-card-wishlist ${isInWishlist(p.productId) ? 'active' : ''}" data-product-id="${p.productId}" aria-label="Wishlist">
+          <svg viewBox="0 0 24 24" fill="${isInWishlist(p.productId) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+        </button>
         <div class="product-card-body">
           ${p.category ? `<span class="product-card-category">${p.category}</span>` : ""}
           <h3 class="product-card-title">${p.name}</h3>
@@ -112,6 +120,18 @@ function renderProductGrid(products) {
 }
 
 function wireAllCards() {
+  contentEl.querySelectorAll(".product-card-wishlist").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const id = btn.dataset.productId;
+      const isNowInWishlist = toggleWishlist(id);
+      btn.classList.toggle("active", isNowInWishlist);
+      const svg = btn.querySelector("svg");
+      if (isNowInWishlist) svg.setAttribute("fill", "currentColor");
+      else svg.setAttribute("fill", "none");
+    });
+  });
+  setupHoverPrefetch();
   contentEl.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.preventDefault();
@@ -290,6 +310,8 @@ if (productsRes instanceof Error) {
   msg.textContent = "Failed to load products — check console.";
 } else {
   allProducts = productsRes.data || [];
+  warmUpLambdas();
+  prefetchRoutes(['/cart.html', '/product.html', '/profile.html', '/orders.html']);
   await refreshCartMap();
   renderPage(allProducts);
   applySearchFromUrl();
@@ -298,3 +320,4 @@ if (productsRes instanceof Error) {
 window.addEventListener("search", (e) => {
   renderPage(filterProducts(e.detail));
 });
+

@@ -1,40 +1,30 @@
 import axios from "axios";
 import { getAccessToken } from "./auth.js";
 
-// Base URL of your API Gateway (HTTP API) — update to your actual invoke URL
 const BASE_URL = "https://73svzbgcrf.execute-api.us-east-1.amazonaws.com";
 
 const api = axios.create({
-  baseURL: BASE_URL
+  baseURL: BASE_URL,
+  timeout: 15000
 });
 
-// ---- Simple product list cache (sessionStorage, 60s TTL) ----
-// Avoids re-invoking product-service Lambda every time Home is revisited
-// within the same browsing session.
-const PRODUCTS_CACHE_KEY = "cache:products";
-const PRODUCTS_TTL_MS = 60_000;
+const inFlightRequests = new Map();
 
-export async function getProductsCached() {
-  const cached = sessionStorage.getItem(PRODUCTS_CACHE_KEY);
-  if (cached) {
-    const { data, timestamp } = JSON.parse(cached);
-    if (Date.now() - timestamp < PRODUCTS_TTL_MS) {
-      return { data };
+// Retry interceptor for GET requests
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error.config;
+    if (config && config.method?.toLowerCase() === "get" && !config._retryAttempted) {
+      config._retryAttempted = true;
+      await new Promise(r => setTimeout(r, 1000));
+      return api(config);
     }
+    console.error("API error:", error.response?.status, error.response?.data);
+    return Promise.reject(error);
   }
-  const res = await api.get("/products");
-  sessionStorage.setItem(
-    PRODUCTS_CACHE_KEY,
-    JSON.stringify({ data: res.data, timestamp: Date.now() })
-  );
-  return res;
-}
+);
 
-export function invalidateProductsCache() {
-  sessionStorage.removeItem(PRODUCTS_CACHE_KEY);
-}
-
-// Attach JWT access token to every outgoing request
 api.interceptors.request.use(async (config) => {
   const token = await getAccessToken();
   if (token) {
@@ -43,31 +33,74 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-// Basic response error logging (expand later per page if needed)
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    console.error("API error:", error.response?.status, error.response?.data);
-    return Promise.reject(error);
-  }
-);
+// Cache configurations
+const PRODUCTS_CACHE_KEY = "cache:products:persistent";
+const PRODUCTS_TTL_MS = 300_000;
 
-// ---- Upload image to S3 via presigned URL ----
-// Returns the public URL of the uploaded image, or null if no file given.
+export async function getProductsCached() {
+  const persistent = localStorage.getItem(PRODUCTS_CACHE_KEY);
+  if (persistent) {
+    const { data, timestamp } = JSON.parse(persistent);
+    if (Date.now() - timestamp < PRODUCTS_TTL_MS) {
+      // Revalidate in background
+      fetchAndCacheProducts().catch(() => {});
+      return { data };
+    }
+  }
+  return fetchAndCacheProducts();
+}
+
+async function fetchAndCacheProducts() {
+  const cacheKey = "/products";
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey);
+  }
+  
+  const promise = api.get("/products").then(res => {
+    localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ data: res.data, timestamp: Date.now() }));
+    inFlightRequests.delete(cacheKey);
+    return res;
+  }).catch(err => {
+    inFlightRequests.delete(cacheKey);
+    throw err;
+  });
+  
+  inFlightRequests.set(cacheKey, promise);
+  return promise;
+}
+
+export function invalidateProductsCache() {
+  localStorage.removeItem(PRODUCTS_CACHE_KEY);
+  sessionStorage.removeItem("cache:products");
+}
+
 export async function uploadProductImage(file) {
   if (!file) return null;
-
   const { data } = await api.get("/products/upload-url", {
     params: { fileName: file.name, contentType: file.type }
   });
-
-  // Upload directly to S3 — NOT through api.js, since this needs no
-  // Authorization header and goes straight to the presigned S3 URL.
-  await axios.put(data.uploadUrl, file, {
-    headers: { "Content-Type": file.type }
-  });
-
+  await axios.put(data.uploadUrl, file, { headers: { "Content-Type": file.type } });
   return data.publicUrl;
+}
+
+export function prefetchProduct(id) {
+  const productKey = `cache:product:${id}`;
+  const inventoryKey = `cache:inventory:${id}`;
+  
+  const p1 = api.get(`/products/${id}`).then(res => {
+    sessionStorage.setItem(productKey, JSON.stringify({ data: res.data, timestamp: Date.now() }));
+  }).catch(() => {});
+  
+  const p2 = api.get(`/inventory/${id}`).then(res => {
+    sessionStorage.setItem(inventoryKey, JSON.stringify({ data: res.data, timestamp: Date.now() }));
+  }).catch(() => {});
+  
+  return Promise.all([p1, p2]);
+}
+
+export function warmUpLambdas() {
+  api.get("/cart").catch(() => {});
+  api.get("/orders").catch(() => {});
 }
 
 export default api;

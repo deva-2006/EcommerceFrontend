@@ -82,6 +82,7 @@ async function loadDashboard(isRefresh = false) {
       renderStatusChart(orders);
       renderRecentOrders(orders);
       renderLowStock(inventory, products);
+      renderTopProducts(orders, products);
       dashGrid?.classList.add("animate-in");
     }
   } catch (err) {
@@ -94,6 +95,7 @@ function updateDashboardContent(orders, products, inventory) {
   renderStatusChart(orders);
   renderRecentOrders(orders);
   renderLowStock(inventory, products);
+  renderTopProducts(orders, products);
 }
 
 function renderStats(orders, products) {
@@ -234,6 +236,51 @@ function renderLowStock(inventory, products) {
     <div class="low-stock-item">
       <span>${nameById[i.productId] || i.productId.slice(0, 8)}</span>
       <span class="stock-pill ${i.quantity <= CRITICAL_STOCK_THRESHOLD ? "critical" : ""}">${i.quantity} left</span>
+    </div>`).join("");
+}
+
+function renderTopProducts(orders, products) {
+  let container = document.getElementById("topProductsWrap");
+  if (!container) {
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.style.marginTop = "20px";
+    panel.innerHTML = `
+      <h3 class="panel-title" style="margin-bottom:16px;">Top Selling Products</h3>
+      <div id="topProductsWrap"></div>
+    `;
+    const rightCol = dashGrid.children[1];
+    if (rightCol) rightCol.appendChild(panel);
+    container = document.getElementById("topProductsWrap");
+  }
+
+  const sales = {};
+  orders.forEach(o => {
+    if (REVENUE_STATUSES.has(o.status) && o.items) {
+      o.items.forEach(item => {
+        sales[item.productId] = (sales[item.productId] || 0) + (item.quantity || 1);
+      });
+    }
+  });
+
+  const top = Object.entries(sales)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  const nameById = Object.fromEntries(products.map((p) => [p.productId, p.name]));
+
+  if (top.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="padding:16px;">
+        <p class="empty-state-desc">No sales data yet.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = top.map(([pid, qty]) => `
+    <div class="low-stock-item">
+      <span>${nameById[pid] || pid.slice(0, 8)}</span>
+      <span class="stock-pill" style="background:var(--primary-soft);color:var(--primary);">${qty} sold</span>
     </div>`).join("");
 }
 

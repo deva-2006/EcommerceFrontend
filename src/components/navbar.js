@@ -97,6 +97,7 @@ container.innerHTML = `
         <nav class="nav-actions">
           <a href="/cart.html" class="nav-cart-btn" title="Cart">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span class="nav-cart-badge" id="cartBadge" style="display:none;">0</span>
           </a>
           <div class="nav-user">
             <span class="nav-user-avatar" id="mobileProfileTrigger">${initial}</span>
@@ -480,4 +481,16 @@ async function renderSubNav() {
   nav.id = "subNav";
   nav.innerHTML = `<div class="sub-nav-inner">${links}</div>`;
   document.body.prepend(nav);
+}
+
+export function updateCartBadge(count) {
+  const badge = document.getElementById("cartBadge");
+  if (badge) {
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = "flex";
+    } else {
+      badge.style.display = "none";
+    }
+  }
 }

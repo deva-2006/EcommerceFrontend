@@ -123,10 +123,17 @@ function renderCart(items) {
       <span>Shipping</span>
       <span class="cart-summary-free">Free</span>
     </div>
+    <div class="cart-summary-row" style="color: #10b981; font-weight: 500;">
+      <span>Savings</span>
+      <span>You're saving ₹500</span>
+    </div>
     <div class="cart-summary-divider"></div>
     <div class="cart-summary-row total">
       <span>Total</span>
       <span>₹${grandTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+    </div>
+    <div style="font-size: 13px; color: var(--text-muted); text-align: center; margin-top: 12px;">
+      Estimated delivery: 3-5 days
     </div>`;
 
   contentEl.innerHTML = `
@@ -184,10 +191,17 @@ function renderCart(items) {
           <span>Shipping</span>
           <span class="cart-summary-free">Free</span>
         </div>
+        <div class="cart-summary-row" style="color: #10b981; font-weight: 500;">
+          <span>Savings</span>
+          <span>You're saving ₹500</span>
+        </div>
         <div class="cart-summary-divider"></div>
         <div class="cart-summary-row total">
           <span>Total</span>
           <span>₹${grandTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+        </div>
+        <div style="font-size: 13px; color: var(--text-muted); text-align: center; margin-top: 12px;">
+          Estimated delivery: 3-5 days
         </div>`;
     }
   }
@@ -232,6 +246,8 @@ function renderCart(items) {
       const card = e.target.closest(".cart-item");
       const productId = card.dataset.productId;
       try {
+        card.classList.add("swipe-delete");
+        await new Promise(r => setTimeout(r, 300));
         await api.delete(`/cart/${productId}`);
         await loadCart();
       } catch (err) {

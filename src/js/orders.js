@@ -99,12 +99,34 @@ function renderOrders(orders) {
             <span style="color:var(--text-muted)">Items</span>
             <span>${o.items.length} item${o.items.length !== 1 ? "s" : ""}</span>
           </div>
-          <button class="order-items-toggle" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            View items
-          </button>
-          <div class="order-items-list" style="display:none;">
-            ${o.items.map((i) => renderOrderItem(i)).join("")}
+          <div class="order-timeline" style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0; font-size: 12px; color: var(--text-muted);">
+            <div style="text-align: center; color: var(--primary-color);">
+              <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--primary-color); margin: 0 auto 4px;"></div>
+              Placed
+            </div>
+            <div style="flex: 1; height: 2px; background: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 8px 16px;"></div>
+            <div style="text-align: center; color: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : 'var(--text-muted)'};">
+              <div style="width: 12px; height: 12px; border-radius: 50%; background: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 auto 4px;"></div>
+              Confirmed
+            </div>
+            <div style="flex: 1; height: 2px; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 8px 16px;"></div>
+            <div style="text-align: center; color: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : 'var(--text-muted)'};">
+              <div style="width: 12px; height: 12px; border-radius: 50%; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 auto 4px;"></div>
+              Shipped
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="order-items-toggle btn btn-outline" style="flex: 1;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              View items
+            </button>
+            <div class="order-items-list" style="display:none; flex-basis: 100%;">
+              ${o.items.map((i) => renderOrderItem(i)).join("")}
+            </div>
+            <button class="btn btn-primary reorder-btn" style="flex: 1;" data-order-id="${o.orderId}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              Reorder
+            </button>
           </div>
         </div>
       </div>`
@@ -122,6 +144,7 @@ function renderOrders(orders) {
     <div class="orders-list">${listHtml}</div>
   `;
   wireSearch();
+  attachReorderListeners();
 }
 
 function wireSearch() {
@@ -157,18 +180,63 @@ function wireSearch() {
                 <span style="color:var(--text-muted)">Items</span>
                 <span>${o.items.length} item${o.items.length !== 1 ? "s" : ""}</span>
               </div>
-              <button class="order-items-toggle" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                View items
-              </button>
-              <div class="order-items-list" style="display:none;">
-                ${o.items.map((i) => renderOrderItem(i)).join("")}
+              <div class="order-timeline" style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0; font-size: 12px; color: var(--text-muted);">
+                <div style="text-align: center; color: var(--primary-color);">
+                  <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--primary-color); margin: 0 auto 4px;"></div>
+                  Placed
+                </div>
+                <div style="flex: 1; height: 2px; background: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 8px 16px;"></div>
+                <div style="text-align: center; color: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : 'var(--text-muted)'};">
+                  <div style="width: 12px; height: 12px; border-radius: 50%; background: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 auto 4px;"></div>
+                  Confirmed
+                </div>
+                <div style="flex: 1; height: 2px; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 8px 16px;"></div>
+                <div style="text-align: center; color: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : 'var(--text-muted)'};">
+                  <div style="width: 12px; height: 12px; border-radius: 50%; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--primary-color)' : '#e2e8f0'}; margin: 0 auto 4px;"></div>
+                  Shipped
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="order-items-toggle btn btn-outline" style="flex: 1;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  View items
+                </button>
+                <div class="order-items-list" style="display:none; flex-basis: 100%;">
+                  ${o.items.map((i) => renderOrderItem(i)).join("")}
+                </div>
+                <button class="btn btn-primary reorder-btn" style="flex: 1;" data-order-id="${o.orderId}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  Reorder
+                </button>
               </div>
             </div>
           </div>`
         )
         .join("");
+      attachReorderListeners();
     }
+  });
+}
+
+function attachReorderListeners() {
+  document.querySelectorAll('.reorder-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const orderId = e.currentTarget.dataset.orderId;
+      const order = allOrders.find(o => o.orderId === orderId);
+      if (!order) return;
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = "Adding...";
+      try {
+        for (const item of order.items) {
+          await api.post('/cart', { productId: item.productId, quantity: item.quantity });
+        }
+        window.location.href = '/cart.html';
+      } catch (err) {
+        alert("Failed to reorder items");
+        e.currentTarget.disabled = false;
+        e.currentTarget.textContent = "Reorder";
+      }
+    });
   });
 }
 

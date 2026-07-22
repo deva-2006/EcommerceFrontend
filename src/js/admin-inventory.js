@@ -9,9 +9,20 @@ let allProducts = [];
 let allItems = [];
 
 function stockBadge(quantity) {
-  if (quantity === 0) return `<span class="badge badge-cancelled" style="font-size:12px;">0 in stock</span>`;
-  if (quantity <= 3) return `<span class="badge badge-pending" style="font-size:12px;">${quantity} in stock</span>`;
-  return `<span class="badge badge-delivered" style="font-size:12px;">${quantity} in stock</span>`;
+  let statusClass = "stock-healthy";
+  if (quantity < 5) statusClass = "stock-critical";
+  else if (quantity <= 20) statusClass = "stock-low";
+  
+  const fillPct = Math.min(100, (quantity / 50) * 100);
+  
+  return `
+    <div style="width:100%; padding:4px;">
+      <div style="font-size:10px;text-align:center;margin-bottom:2px;font-weight:600;">${quantity} in stock</div>
+      <div class="stock-bar-bg">
+        <div class="stock-bar-fill ${statusClass}" style="width: ${fillPct}%;"></div>
+      </div>
+    </div>
+  `;
 }
 
 function renderProducts(items) {
@@ -45,6 +56,8 @@ function renderProducts(items) {
             <div class="form-group" style="margin:0;">
               <input class="form-input qtyInput" type="number" placeholder="Amount" style="width:120px;" />
             </div>
+            <button class="btn btn-outline btn-sm quickAdd10">+10</button>
+            <button class="btn btn-outline btn-sm quickAdd50">+50</button>
           </div>
         </div>
         <div class="admin-item-actions">
@@ -73,6 +86,44 @@ function renderProducts(items) {
         await loadData();
       } catch (err) {
         showToast(err.response?.data?.message || "Add stock failed.", "error");
+      }
+    });
+  });
+
+  listEl.querySelectorAll(".quickAdd10").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      const card = e.target.closest(".admin-item-card");
+      const id = card.dataset.id;
+      const hasInv = card.dataset.hasInventory === "true";
+      try {
+        if (hasInv) {
+          await api.put(`/inventory/${id}/add-stock?quantity=10`);
+        } else {
+          await api.post("/inventory", { productId: id, quantity: 10 });
+        }
+        showToast("+10 stock added.", "success");
+        await loadData();
+      } catch (err) {
+        showToast(err.response?.data?.message || "Quick add failed.", "error");
+      }
+    });
+  });
+
+  listEl.querySelectorAll(".quickAdd50").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      const card = e.target.closest(".admin-item-card");
+      const id = card.dataset.id;
+      const hasInv = card.dataset.hasInventory === "true";
+      try {
+        if (hasInv) {
+          await api.put(`/inventory/${id}/add-stock?quantity=50`);
+        } else {
+          await api.post("/inventory", { productId: id, quantity: 50 });
+        }
+        showToast("+50 stock added.", "success");
+        await loadData();
+      } catch (err) {
+        showToast(err.response?.data?.message || "Quick add failed.", "error");
       }
     });
   });

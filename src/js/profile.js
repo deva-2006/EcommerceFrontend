@@ -20,10 +20,13 @@ const skProfile = `
 contentEl.innerHTML = skProfile;
 contentEl.style.display = "";
 
-const [, , attrsRes] = await Promise.all([
+import api from "./api.js";
+
+const [, , attrsRes, ordersRes] = await Promise.all([
   requireAuth(),
   renderNavbar("navbar"),
-  getCachedUserAttributes().catch(() => ({ failed: true }))
+  getCachedUserAttributes().catch(() => ({ failed: true })),
+  api.get("/orders").catch(() => ({ data: [] }))
 ]);
 
 if (attrsRes.failed) {
@@ -34,10 +37,24 @@ if (attrsRes.failed) {
   const initial = email !== "N/A" ? email.charAt(0).toUpperCase() : "?";
   const verified = attrsRes.email_verified === "true";
 
+  const orders = ordersRes.data || [];
+  const totalOrders = orders.length;
+  const totalSpent = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+
   contentEl.innerHTML = `
     <div class="mt-3 mb-3">
       <h2 class="section-title">My Profile</h2>
       <p class="section-subtitle">Your account information</p>
+    </div>
+    <div style="display: flex; gap: 16px; margin-bottom: 24px;">
+      <div style="flex: 1; background: var(--bg-card); padding: 16px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); text-align: center;">
+        <div style="font-size: 24px; font-weight: 600; color: var(--primary-color);">${totalOrders}</div>
+        <div style="font-size: 14px; color: var(--text-muted);">Total Orders</div>
+      </div>
+      <div style="flex: 1; background: var(--bg-card); padding: 16px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); text-align: center;">
+        <div style="font-size: 24px; font-weight: 600; color: var(--primary-color);">₹${totalSpent.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
+        <div style="font-size: 14px; color: var(--text-muted);">Total Spent</div>
+      </div>
     </div>
     <div class="profile-card">
       <div class="profile-header">
