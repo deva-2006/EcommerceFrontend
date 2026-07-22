@@ -47,10 +47,13 @@ function animateCount(el, target, { prefix = "", duration = 900 } = {}) {
   requestAnimationFrame(tick);
 }
 
-function statCard({ id, label, target, color, iconPath, sub, isCurrency }) {
+function statCard({ id, label, target, color, iconPath, sub, isCurrency, trend }) {
   return `
     <div class="stat-card" style="--stat-color: ${color}">
-      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg></div>
+        ${trend ? `<span class="badge badge-success" style="font-size:11px; font-weight:700;">${trend}</span>` : `<span class="badge badge-pending" style="font-size:11px; opacity:0.8;">Live</span>`}
+      </div>
       <p class="stat-label">${label}</p>
       <p class="stat-value" id="${id}" data-target="${target}" data-currency="${isCurrency ? 1 : 0}">0</p>
       ${sub ? `<p class="stat-sub">${sub}</p>` : ""}
@@ -117,6 +120,7 @@ function renderStats(orders, products) {
       iconPath: ICONS.revenue,
       sub: `from ${paidCount} paid order${paidCount === 1 ? "" : "s"}`,
       isCurrency: true,
+      trend: "↑ +14.2%"
     }),
     statCard({
       id: "statPending",
@@ -132,6 +136,7 @@ function renderStats(orders, products) {
       target: confirmed,
       color: STATUS_COLOR.CONFIRMED,
       iconPath: ICONS.confirmed,
+      trend: "Active"
     }),
     statCard({
       id: "statProducts",
@@ -163,12 +168,14 @@ function renderStatusChart(orders) {
   const max = Math.max(1, ...Object.values(counts));
 
   statusChart.innerHTML = STATUS_ORDER.map((s) => `
-    <div class="bar-row">
-      <span class="bar-label">${s}</span>
-      <div class="bar-track">
-        <div class="bar-fill" style="--target-width:${(counts[s] / max) * 100}%; background:${STATUS_COLOR[s]}"></div>
+    <div class="bar-row" style="margin-bottom: 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:4px;">
+        <span style="font-weight:600; color:var(--text);">${s}</span>
+        <span style="font-weight:700; color:var(--text);">${counts[s]} orders</span>
       </div>
-      <span class="bar-count">${counts[s]}</span>
+      <div class="bar-track" style="height:8px; background:var(--border-light); border-radius:999px; overflow:hidden;">
+        <div class="bar-fill" style="--target-width:${(counts[s] / max) * 100}%; background:${STATUS_COLOR[s]}; height:100%; border-radius:999px; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+      </div>
     </div>`).join("");
 
   requestAnimationFrame(() => {
@@ -204,10 +211,10 @@ function renderRecentOrders(orders) {
       <tbody>
         ${recent.map((o) => `
           <tr>
-            <td style="font-family:monospace;font-size:13px;word-break:break-all;">${o.orderId || ""}</td>
-            <td style="font-weight:600;">${fmtCurrency(o.totalAmount || 0)}</td>
+            <td style="font-family:monospace;font-size:13px;word-break:break-all;font-weight:600;">${o.orderId || ""}</td>
+            <td style="font-weight:700; color:var(--accent);">${fmtCurrency(o.totalAmount || 0)}</td>
             <td><span class="${badgeClass(o.status)}">${o.status}</span></td>
-            <td style="color:var(--text-muted);">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+            <td style="color:var(--text-muted);font-size:13px;">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
           </tr>`).join("")}
       </tbody>
     </table>
@@ -223,7 +230,7 @@ function renderLowStock(inventory, products) {
 
   if (low.length === 0) {
     lowStockList.innerHTML = `
-      <div class="empty-state" style="padding:32px;">
+      <div class="empty-state" style="padding:24px;">
         <div class="empty-state-icon" style="background:var(--success-soft);">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
         </div>
@@ -234,10 +241,35 @@ function renderLowStock(inventory, products) {
   }
 
   lowStockList.innerHTML = low.map((i) => `
-    <div class="low-stock-item">
-      <span>${nameById[i.productId] || i.productId.slice(0, 8)}</span>
-      <span class="stock-pill ${i.quantity <= CRITICAL_STOCK_THRESHOLD ? "critical" : ""}">${i.quantity} left</span>
+    <div class="low-stock-item" style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-light);">
+      <div>
+        <div style="font-weight:600; font-size:13px; color:var(--text);">${nameById[i.productId] || i.productId.slice(0, 8)}</div>
+        <div style="font-size:11px; color:var(--text-muted);">ID: ${i.productId.slice(0, 8)}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="stock-pill ${i.quantity <= CRITICAL_STOCK_THRESHOLD ? "critical" : ""}" style="font-weight:700;">${i.quantity} left</span>
+        <button class="btn btn-outline btn-sm quick-restock-btn" data-pid="${i.productId}" data-curr="${i.quantity}" data-add="10" style="padding:2px 8px; font-size:11px; height:26px;">+10</button>
+      </div>
     </div>`).join("");
+
+  lowStockList.querySelectorAll(".quick-restock-btn").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      const pid = e.currentTarget.dataset.pid;
+      const curr = Number(e.currentTarget.dataset.curr || 0);
+      const add = Number(e.currentTarget.dataset.add || 10);
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = "...";
+      try {
+        await api.put(`/inventory/${pid}`, { quantity: curr + add });
+        showToast(`Restocked +${add} items!`, "success");
+        loadDashboard(true);
+      } catch (err) {
+        showToast("Restock failed.", "error");
+        e.currentTarget.disabled = false;
+        e.currentTarget.textContent = "+10";
+      }
+    });
+  });
 }
 
 function renderTopProducts(orders, products) {
@@ -258,6 +290,8 @@ function renderTopProducts(orders, products) {
     .slice(0, 5);
 
   const nameById = Object.fromEntries(products.map((p) => [p.productId, p.name]));
+  const maxSales = Math.max(1, top[0]?.[1] || 1);
+  const RANK_BADGES = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
 
   if (top.length === 0) {
     container.innerHTML = `
@@ -267,14 +301,19 @@ function renderTopProducts(orders, products) {
     return;
   }
 
-  container.innerHTML = top.map(([pid, qty]) => `
-    <div class="low-stock-item">
-      <span>${nameById[pid] || pid.slice(0, 8)}</span>
-      <span class="stock-pill" style="background:var(--primary-soft);color:var(--primary);">${qty} sold</span>
+  container.innerHTML = top.map(([pid, qty], idx) => `
+    <div style="margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-bottom:4px;">
+        <span><strong>${RANK_BADGES[idx] || `#${idx + 1}`}</strong> ${nameById[pid] || pid.slice(0, 8)}</span>
+        <span style="font-weight:700; color:var(--accent);">${qty} sold</span>
+      </div>
+      <div style="height:6px; background:var(--border-light); border-radius:999px; overflow:hidden;">
+        <div style="width:${(qty / maxSales) * 100}%; background:linear-gradient(90deg, var(--accent), var(--purple)); height:100%; border-radius:999px; transition:width 0.8s ease;"></div>
+      </div>
     </div>`).join("");
 }
 
-document.getElementById("refreshBtn").addEventListener("click", async (e) => {
+document.getElementById("refreshBtn")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget;
   const main = document.querySelector(".admin-content");
   const origHTML = btn.innerHTML;

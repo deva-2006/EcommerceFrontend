@@ -191,6 +191,10 @@ function wireAllCards() {
 
 function renderPage(products) {
   const gridHtml = renderProductGrid(products);
+  
+  // Extract unique categories
+  const categories = Array.from(new Set(allProducts.map(p => p.category).filter(Boolean)));
+
   contentEl.innerHTML = `
     <div class="hero">
       <div class="hero-orbs">
@@ -203,10 +207,42 @@ function renderPage(products) {
           <h1 class="hero-title">Discover amazing products</h1>
           <p class="hero-subtitle">Browse our curated collection of trending items. Fresh picks, updated in real time.</p>
           <div class="hero-actions">
-            <a href="#products" class="btn btn-primary btn-lg">Shop Now</a>
+            <a href="#products" class="btn btn-primary btn-lg">Shop Now ↓</a>
           </div>
         </div>
         <div class="hero-slideshow" id="heroSlideshow"></div>
+      </div>
+    </div>
+
+    <!-- Shopify Trust Banner -->
+    <div class="shopify-trust-banner" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin:32px 0 40px; padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:20px;">🚚</div>
+        <div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">Free Express Shipping</div>
+          <div style="font-size:11px; color:var(--text-muted);">On all orders above ₹999</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--success-soft); color:var(--success); display:flex; align-items:center; justify-content:center; font-size:20px;">⚡</div>
+        <div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">Instant Checkout</div>
+          <div style="font-size:11px; color:var(--text-muted);">Razorpay, PhonePe, UPI & Cards</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--purple-soft); color:var(--purple); display:flex; align-items:center; justify-content:center; font-size:20px;">🔒</div>
+        <div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">Buyer Protection</div>
+          <div style="font-size:11px; color:var(--text-muted);">Verified AWS Encryption</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--blue-soft); color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:20px;">🔄</div>
+        <div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">7-Day Easy Returns</div>
+          <div style="font-size:11px; color:var(--text-muted);">Hassle-free guarantee</div>
+        </div>
       </div>
     </div>
 
@@ -216,7 +252,7 @@ function renderPage(products) {
         <p class="section-subtitle">Handpicked just for you</p>
       </div>
       <div class="category-chips" id="wishlistCategoryChips">
-        <button class="chip active" data-filter="all">All</button>
+        <button class="chip active" data-filter="all">All Items</button>
         <button class="chip" data-filter="wishlist" style="color:#ef4444; font-weight:600;">❤️ Wishlist</button>
       </div>
     </div>
@@ -252,6 +288,11 @@ function wireWishlistFilter() {
           return;
         }
         listEl.innerHTML = renderProductGrid(wishlistProducts);
+        wireAllCards();
+      } else if (filter.startsWith("cat:")) {
+        const catName = filter.replace("cat:", "");
+        const filtered = allProducts.filter(p => (p.category || "").toLowerCase() === catName);
+        listEl.innerHTML = renderProductGrid(filtered);
         wireAllCards();
       } else {
         listEl.innerHTML = renderProductGrid(allProducts);
