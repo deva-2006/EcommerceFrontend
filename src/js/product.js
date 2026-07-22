@@ -56,9 +56,6 @@ function renderRelated(currentProduct, allProducts) {
     .join("");
 
   contentEl.insertAdjacentHTML("beforeend", `
-    <div class="mt-3">
-      <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
-    </div>
     <section class="mt-3">
       <div class="section-header">
         <h3 class="section-title">You may also like</h3>

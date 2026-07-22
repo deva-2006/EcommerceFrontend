@@ -1,4 +1,4 @@
-import{a as o,k as t}from"./theme-BCgSOEBZ.js";import{r}from"./navbar-B5RJr8CZ.js";import"./api-D5aF78Gd.js";const i=document.getElementById("profileContent"),n=document.getElementById("msg"),d=`
+import{a as o,k as t}from"./theme-CUIVG31D.js";import"./bg-effects-CAZEL-uF.js";import{r}from"./navbar-CdjFGaDm.js";import"./api-N1SJr4cC.js";const i=document.getElementById("profileContent"),n=document.getElementById("msg"),d=`
   <div class="mt-3 mb-3">
     <h2 class="section-title">My Profile</h2>
     <p class="section-subtitle">Your account information</p>

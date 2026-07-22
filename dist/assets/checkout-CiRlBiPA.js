@@ -1,4 +1,4 @@
-import{a as m}from"./theme-BCgSOEBZ.js";import{r as p}from"./navbar-B5RJr8CZ.js";import{s as d}from"./toast-BW1tHAZE.js";import{a as c}from"./api-D5aF78Gd.js";import"./reveal-B9sycOXA.js";const i=document.getElementById("checkoutContent"),t=document.getElementById("msg"),u=`
+import{a as m}from"./theme-CUIVG31D.js";import"./bg-effects-CAZEL-uF.js";import{r as p}from"./navbar-CdjFGaDm.js";import{s as d}from"./toast-BW1tHAZE.js";import{a as c}from"./api-N1SJr4cC.js";import"./reveal-B9sycOXA.js";const i=document.getElementById("checkoutContent"),t=document.getElementById("msg"),u=`
   <div class="section-header mt-3" data-reveal>
     <div>
       <h2 class="section-title">Checkout</h2>
