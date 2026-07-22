@@ -3,12 +3,13 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && vite build",
-    "preview": "vite preview"
-  },
+"scripts": {
+  "dev": "vite",
+  "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+  "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && vite build",
+  "preview": "vite preview",
+  "deploy": "powershell -ExecutionPolicy Bypass -File deploy.ps1"
+},
   "dependencies": {
     "aws-amplify": "^6.4.0",
     "axios": "^1.7.2"

@@ -4,9 +4,16 @@ initTheme();
 import { doSignIn, doResendSignUp, isAdmin, fetchUserAttributes, doSignOut } from "./auth.js";
 import api from "./api.js";
 
+const WARMUP_KEY = "lambda:warmed";
+
 function warmUpLambdas() {
-  api.get("/cart").catch(() => {});
-  api.get("/orders").catch(() => {});
+  if (sessionStorage.getItem(WARMUP_KEY)) return;
+  sessionStorage.setItem(WARMUP_KEY, "1");
+
+  const BASE = api.defaults.baseURL;
+  const endpoints = ["/health/product", "/health/inventory", "/health/cart", "/health/order", "/health/payment"];
+
+  Promise.allSettled(endpoints.map((ep) => fetch(`${BASE}${ep}`))).catch(() => {});
 }
 
 const themeBtn = document.getElementById("themeToggle");

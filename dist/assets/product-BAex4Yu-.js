@@ -23,9 +23,6 @@ import{a as q}from"./theme-CUIVG31D.js";import"./bg-effects-CAZEL-uF.js";import{
           </div>
         </div>
       </div>`).join("");d.insertAdjacentHTML("beforeend",`
-    <div class="mt-3">
-      <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
-    </div>
     <section class="mt-3">
       <div class="section-header">
         <h3 class="section-title">You may also like</h3>
