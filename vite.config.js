@@ -54,6 +54,7 @@ export default defineConfig(({ mode }) => {
           adminProducts: resolve(__dirname, "src/admin/products.html"),
           adminInventory: resolve(__dirname, "src/admin/inventory.html"),
           adminOrders: resolve(__dirname, "src/admin/orders.html"),
+          adminUsers: resolve(__dirname, "src/admin/users.html"),
           orderConfirmation: resolve(__dirname, "src/order-confirmation.html"),
           notFound: resolve(__dirname, "src/404.html")
         }

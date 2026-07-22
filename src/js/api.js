@@ -10,17 +10,21 @@ const api = axios.create({
 
 const inFlightRequests = new Map();
 
-// Retry interceptor for GET requests
+// Retry interceptor for GET requests (skips health check requests)
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const config = error.config;
-    if (config && config.method?.toLowerCase() === "get" && !config._retryAttempted) {
+    const isHealthUrl = config?.url?.includes("/health/");
+    if (config && config.method?.toLowerCase() === "get" && !config._retryAttempted && !isHealthUrl) {
       config._retryAttempted = true;
       await new Promise(r => setTimeout(r, 1000));
       return api(config);
     }
-    console.error("API error:", error.response?.status, error.response?.data);
+    const isOrders404 = config?.url?.includes("/orders") && error.response?.status === 404;
+    if (!isHealthUrl && !isOrders404) {
+      console.error("API error:", error.response?.status, error.response?.data);
+    }
     return Promise.reject(error);
   }
 );
@@ -98,39 +102,45 @@ export function prefetchProduct(id) {
   return Promise.all([p1, p2]);
 }
 
-// High priority: Warm up Products Lambda BEFORE login so products load instantly for customer
+// Warm up Lambdas by hitting valid endpoints
 export function warmUpProductsService() {
-  return api.get("/products/health").catch(() => {});
+  getProductsCached().catch(() => {});
 }
 
-// Secondary priority: Warm up remaining microservices (inventory, cart, orders, API gateway)
 export function warmUpOtherServices() {
-  api.get("/inventory/health").catch(() => {});
   api.get("/cart").catch(() => {});
   api.get("/orders").catch(() => {});
-  api.get("/health").catch(() => {});
 }
 
 export function warmUpLambdas() {
-  // First warm up products health, then trigger normal warm-up for remaining services
-  warmUpProductsService().then(() => {
-    warmUpOtherServices();
-  });
+  warmUpProductsService();
+  warmUpOtherServices();
 }
 
-// Low-latency Keep-Alive Heartbeat (Pings every 4 mins to keep AWS Lambdas 100% warm)
+// Keep-Alive: only runs while the page is visible (saves requests when tab is hidden)
 let keepAliveTimer = null;
-export function startLambdaKeepAlive() {
+function startKeepAlive() {
   if (keepAliveTimer) return;
   warmUpLambdas();
-  keepAliveTimer = setInterval(() => {
-    warmUpLambdas();
-  }, 240_000);
+  keepAliveTimer = setInterval(warmUpLambdas, 240_000);
+}
+function stopKeepAlive() {
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
 }
 
-// Auto-start keep-alive when active in browser
-if (typeof window !== "undefined") {
-  startLambdaKeepAlive();
+if (typeof window !== "undefined" && (window.location.pathname === "/home.html" || window.location.pathname.startsWith("/admin"))) {
+  startKeepAlive();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopKeepAlive();
+    } else {
+      warmUpLambdas();
+      startKeepAlive();
+    }
+  });
 }
 
 export default api;

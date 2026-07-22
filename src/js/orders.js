@@ -2,7 +2,7 @@ import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import { showToast } from "../components/toast.js";
 import { renderFooter } from "../components/footer.js";
-import api from "./api.js";
+import api, { getProductsCached } from "./api.js";
 import { PDFDocument, rgb, StandardFonts, degrees } from "pdf-lib";
 
 const contentEl = document.getElementById("ordersContent");
@@ -21,7 +21,7 @@ const skOrder = `
     </div>
   </div>`;
 const skOrders = `
-  <div class="section-header mt-3" data-reveal>
+  <div class="section-header" data-reveal style="margin-top: var(--space-4); margin-bottom: var(--space-3);">
     <div>
       <h2 class="section-title">My Orders</h2>
       <p class="section-subtitle">Track and manage your orders</p>
@@ -34,10 +34,16 @@ contentEl.innerHTML = skOrders;
 contentEl.style.display = "";
 
 let allOrders = [];
+let productMap = {};
 let searchInput = null;
 
 await requireAuth();
 await renderNavbar("navbar");
+
+try {
+  const prodRes = await getProductsCached().catch(() => ({ data: [] }));
+  (prodRes.data || []).forEach((p) => { productMap[p.productId] = p; });
+} catch {}
 
 try {
   const res = await api.get("/orders");
@@ -49,71 +55,89 @@ try {
 }
 
 function renderOrderItem(item) {
+  const prod = productMap[item.productId] || {};
+  const imgUrl = item.imageUrl || prod.imageUrl || '/placeholder.svg';
+  const prodUrl = `/product.html?id=${item.productId}`;
+
   return `
-    <div class="order-item-row" style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-light);">
-      <div>
-        <div style="font-weight:600; font-size: 14px;">${item.productName || item.productId}</div>
-        <div style="font-size:12px; color:var(--text-muted)">Qty: ${item.quantity} &times; ₹${item.price}</div>
+    <div class="order-item-row" style="display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--border-light); background: var(--surface-2); border-radius: var(--radius-sm); margin-bottom: 6px; cursor: pointer; transition: background 0.2s ease;" onclick="window.location.href='${prodUrl}'">
+      <a href="${prodUrl}" onclick="event.stopPropagation();" style="display: flex; flex-shrink: 0;">
+        <img src="${imgUrl}" alt="${item.productName || 'Product'}" style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-light);" onerror="this.src='/placeholder.svg'" />
+      </a>
+      <div style="flex: 1; min-width: 0;">
+        <a href="${prodUrl}" onclick="event.stopPropagation();" style="text-decoration: none;">
+          <div style="font-weight:700; font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.productName || item.productId}</div>
+        </a>
+        <div style="font-size:12px; color:var(--text-muted); margin-top: 2px;">Qty: ${item.quantity} &times; ₹${(item.price || 0).toLocaleString("en-IN")}</div>
       </div>
-      <div style="font-weight:600;">₹${item.subtotal || (item.quantity * item.price)}</div>
+      <div style="font-weight:700; font-size: 14px; color: var(--accent); flex-shrink: 0;">₹${(item.subtotal || (item.quantity * item.price) || 0).toLocaleString("en-IN")}</div>
     </div>
   `;
 }
 
 function renderOrderCard(o) {
+  const isPaid = o.status === "CONFIRMED" || o.status === "SHIPPED" || o.status === "DELIVERED";
+  const formattedDate = new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const totalItemsCount = (o.items || []).reduce((sum, item) => sum + (item.quantity || 1), 0);
+
   return `
-    <div class="order-card">
-      <div class="order-card-header">
+    <div class="order-card" style="margin-bottom: 20px; background: var(--glass-bg); backdrop-filter: var(--glass-backdrop); -webkit-backdrop-filter: var(--glass-backdrop); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); border-radius: var(--radius-lg); padding: 20px; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+      <div class="order-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border-light);">
         <div>
-          <span class="order-id">Order #${o.orderId || ""}</span>
-          <span class="order-date" style="margin-left:12px;">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.01em;">Order #${o.orderId || o.id || ""}</span>
+            <span style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">🗓️ ${formattedDate}</span>
+          </div>
         </div>
-        <span class="badge badge-${(o.status || 'PENDING').toLowerCase()}">${o.status}</span>
+        <span class="badge badge-${(o.status || 'PENDING').toLowerCase()}" style="font-size: 12px; font-weight: 700; padding: 4px 12px;">${o.status}</span>
       </div>
-      <div class="order-card-body">
-        <div class="order-detail-row">
-          <span style="color:var(--text-muted)">Total Amount</span>
-          <strong>₹${o.totalAmount}</strong>
-        </div>
-        <div class="order-detail-row">
-          <span style="color:var(--text-muted)">Items</span>
-          <span>${(o.items || []).length} item${(o.items || []).length !== 1 ? "s" : ""}</span>
-        </div>
-        
-        <!-- Order Tracking Timeline -->
-        <div class="order-timeline" style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0; font-size: 12px; color: var(--text-muted);">
-          <div style="text-align: center; color: var(--accent);">
-            <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin: 0 auto 4px;"></div>
-            Placed
+
+      <div class="order-card-body" style="padding-top: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Total Amount</div>
+            <div style="font-size: 1.35rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; margin-top: 2px;">₹${(o.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
           </div>
-          <div style="flex: 1; height: 2px; background: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 8px 16px;"></div>
-          <div style="text-align: center; color: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--text-muted)'};">
-            <div style="width: 12px; height: 12px; border-radius: 50%; background: ${o.status === 'CONFIRMED' || o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 auto 4px;"></div>
-            Confirmed
-          </div>
-          <div style="flex: 1; height: 2px; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 8px 16px;"></div>
-          <div style="text-align: center; color: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--text-muted)'};">
-            <div style="width: 12px; height: 12px; border-radius: 50%; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 auto 4px;"></div>
-            Shipped
+          <div style="text-align: right;">
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Items</div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-top: 4px;">📦 ${totalItemsCount} item${totalItemsCount !== 1 ? "s" : ""}</div>
           </div>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-          <div style="display: flex; gap: 8px; width: 100%; flex-wrap: wrap;">
-            <button class="order-items-toggle btn btn-outline" style="flex: 1; min-width: 110px;" onclick="const el = this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display = el.style.display === 'none' ? 'flex' : 'none';" aria-label="View order items">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-              View items
+        <!-- Friendly Order Progress Tracker -->
+        <div class="order-timeline" style="display: flex; justify-content: space-between; align-items: center; margin: 20px 0 16px; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border-light);">
+          <div style="text-align: center; color: var(--accent);">
+            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin: 0 auto 4px;"></div>
+            <span style="font-size: 11px; font-weight: 700;">Placed</span>
+          </div>
+          <div style="flex: 1; height: 3px; background: ${isPaid ? 'var(--accent)' : 'var(--border)'}; margin: 0 8px 14px; border-radius: 99px;"></div>
+          <div style="text-align: center; color: ${isPaid ? 'var(--accent)' : 'var(--text-muted)'};">
+            <div style="width: 10px; height: 10px; border-radius: 50%; background: ${isPaid ? 'var(--accent)' : 'var(--border)'}; margin: 0 auto 4px;"></div>
+            <span style="font-size: 11px; font-weight: 700;">Confirmed</span>
+          </div>
+          <div style="flex: 1; height: 3px; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 8px 14px; border-radius: 99px;"></div>
+          <div style="text-align: center; color: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--text-muted)'};">
+            <div style="width: 10px; height: 10px; border-radius: 50%; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 auto 4px;"></div>
+            <span style="font-size: 11px; font-weight: 700;">Shipped</span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+          <div style="display: flex; gap: 10px; width: 100%; flex-wrap: wrap;">
+            <button class="order-items-toggle btn btn-outline btn-sm" style="flex: 1; min-width: 110px; font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);" onclick="const el = this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display = el.style.display === 'none' ? 'block' : 'none';" aria-label="View order items">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><polyline points="6 9 12 15 18 9"/></svg>
+              View Items
             </button>
-            <button class="btn btn-outline download-receipt-btn" style="flex: 1; min-width: 110px;" data-order-id="${o.orderId || o.id}" aria-label="Download Tax Invoice">
+            <button class="btn btn-outline btn-sm download-receipt-btn" style="flex: 1; min-width: 110px; font-weight: 700; color: var(--text); border: 1.5px solid var(--border); background: var(--surface);" data-order-id="${o.orderId || o.id}" aria-label="Download Tax Invoice">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Invoice
+              Tax Invoice
             </button>
-            <button class="btn btn-primary reorder-btn" style="flex: 1; min-width: 110px;" data-order-id="${o.orderId || o.id}" aria-label="Reorder these items">
+            <button class="btn btn-primary btn-sm reorder-btn" style="flex: 1; min-width: 110px; font-weight: 700;" data-order-id="${o.orderId || o.id}" aria-label="Reorder these items">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
               Reorder
             </button>
           </div>
-          <div class="order-items-list" style="display:none; width: 100%; margin-top: 4px;">
+          <div class="order-items-list" style="display:none; width: 100%; margin-top: 8px;">
             ${(o.items || []).map((i) => renderOrderItem(i)).join("")}
           </div>
         </div>
@@ -145,7 +169,7 @@ function renderOrders(orders) {
   const listHtml = orders.map((o) => renderOrderCard(o)).join("");
 
   contentEl.innerHTML = `
-    <div class="section-header" data-reveal>
+    <div class="section-header" data-reveal style="margin-top: var(--space-4); margin-bottom: var(--space-3);">
       <div>
         <h2 class="section-title">My Orders</h2>
         <p class="section-subtitle">Track and manage your orders</p>
@@ -266,25 +290,28 @@ async function downloadReceipt(order) {
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px;">
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Billed To</div>
-            <div style="font-size: 13px; color: #1e293b; line-height: 1.5;">
-              <strong>Customer Order</strong><br/>
-              ${order.shippingAddress || "Standard Shipping Address"}
+            <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
+              <strong style="font-size: 13px; color: #0f172a; display: block; margin-bottom: 4px;">Customer Order</strong>
+              <span style="color: #475569; word-break: break-word;">${order.shippingAddress || "Standard Shipping Address"}</span>
             </div>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Order Details</div>
-            <div style="font-size: 13px; color: #1e293b; line-height: 1.5;">
-              Order ID: <strong>${orderId}</strong><br/>
-              Date: <strong>${fullDate}</strong><br/>
-              Status: <span style="display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #15803d; text-transform: uppercase;">${order.status || "CONFIRMED"}</span>
+            <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
+              <div style="margin-bottom: 6px;">
+                <span style="color: #64748b; font-size: 11px;">Order ID:</span>
+                <span style="font-family: monospace; font-size: 11px; font-weight: 700; color: #0f172a; word-break: break-all; display: block; margin-top: 2px;">${orderId}</span>
+              </div>
+              <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Date:</span> <strong>${fullDate}</strong></div>
+              <div><span style="color: #64748b; font-size: 11px;">Status:</span> <span style="display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; background: #dcfce7; color: #15803d; text-transform: uppercase;">${order.status || "CONFIRMED"}</span></div>
             </div>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Payment Information</div>
-            <div style="font-size: 13px; color: #1e293b; line-height: 1.5;">
-              Method: <strong>${order.paymentMethod || "Online"}</strong><br/>
-              Status: <strong style="color: #15803d;">PAID</strong><br/>
-              Amount: <strong style="color: #4f46e5;">₹${total.toLocaleString("en-IN")}</strong>
+            <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
+              <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Method:</span> <strong>${order.paymentMethod || "Online"}</strong></div>
+              <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Status:</span> <strong style="color: #15803d;">PAID</strong></div>
+              <div><span style="color: #64748b; font-size: 11px;">Amount:</span> <strong style="color: #4f46e5; font-size: 13px;">₹${total.toLocaleString("en-IN")}</strong></div>
             </div>
           </div>
         </div>

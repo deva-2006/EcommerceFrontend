@@ -1,5 +1,5 @@
 import { requireAuth } from "./auth.js";
-import { renderNavbar } from "../components/navbar.js";
+import { renderNavbar, updateCartBadge } from "../components/navbar.js";
 import api, { getProductsCached } from "./api.js";
 import { renderFooter } from "../components/footer.js";
 
@@ -63,7 +63,14 @@ function resolveImageUrl(item) {
 }
 
 function renderCart(items) {
-  if (!items.length) {
+  const totalQty = (items || []).reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
+  try {
+    localStorage.setItem("cache:cart:items", JSON.stringify(items || []));
+    localStorage.setItem("cache:cart:count", String(totalQty));
+  } catch {}
+  updateCartBadge(totalQty);
+
+  if (!items || items.length === 0) {
     contentEl.innerHTML = `
       <div class="cart-page-header" data-reveal>
         <a href="/home.html" class="cart-back-link">
@@ -155,10 +162,10 @@ function renderCart(items) {
         <h3 class="cart-summary-title">Order Summary</h3>
         <div id="cartSummaryRows">${summaryHtml}</div>
         <div class="mt-3">
-          <button id="checkoutBtn" class="btn btn-primary btn-block btn-lg">
+          <a href="/checkout.html" id="checkoutBtn" class="btn btn-primary btn-block btn-lg" style="text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             Proceed to Checkout
-          </button>
+          </a>
         </div>
         <div class="cart-summary-secure">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -167,9 +174,7 @@ function renderCart(items) {
       </div>
     </div>`;
 
-  document.getElementById("checkoutBtn").addEventListener("click", () => {
-    window.location.href = "/checkout.html";
-  });
+  updateCartBadge(totalItems);
 
   function updateSummary() {
     let totalItems = 0;
@@ -260,12 +265,21 @@ function renderCart(items) {
   });
 }
 
+function extractCartItems(resData) {
+  if (Array.isArray(resData)) return resData;
+  if (resData && Array.isArray(resData.items)) return resData.items;
+  if (resData && Array.isArray(resData.cartItems)) return resData.cartItems;
+  return [];
+}
+
 async function loadCart() {
   try {
     const res = await api.get("/cart");
+    const items = extractCartItems(res.data);
     await buildProductImageMap();
-    renderCart(res.data);
+    renderCart(items);
   } catch (err) {
+    updateCartBadge(0);
     if (err.response?.status === 404) {
       contentEl.innerHTML = `
         <div class="cart-page-header" data-reveal>

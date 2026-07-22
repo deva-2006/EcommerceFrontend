@@ -70,7 +70,7 @@ const ICONS = {
 async function loadDashboard(isRefresh = false) {
   try {
     const [ordersRes, productsRes, inventoryRes] = await Promise.all([
-      api.get("/orders").catch(() => ({ data: [] })),
+      api.get("/orders/all").catch(() => api.get("/orders")).catch(() => ({ data: [] })),
       api.get("/products").catch(() => ({ data: [] })),
       api.get("/inventory").catch(() => ({ data: [] })),
     ]);
@@ -84,7 +84,7 @@ async function loadDashboard(isRefresh = false) {
     } else {
       renderStats(orders, products);
       renderStatusChart(orders);
-      renderRecentOrders(orders);
+      renderRecentOrders(orders, products);
       renderLowStock(inventory, products);
       renderTopProducts(orders, products);
       dashGrid?.classList.add("animate-in");
@@ -97,7 +97,7 @@ async function loadDashboard(isRefresh = false) {
 function updateDashboardContent(orders, products, inventory) {
   renderStats(orders, products);
   renderStatusChart(orders);
-  renderRecentOrders(orders);
+  renderRecentOrders(orders, products);
   renderLowStock(inventory, products);
   renderTopProducts(orders, products);
 }
@@ -168,13 +168,13 @@ function renderStatusChart(orders) {
   const max = Math.max(1, ...Object.values(counts));
 
   statusChart.innerHTML = STATUS_ORDER.map((s) => `
-    <div class="bar-row" style="margin-bottom: 12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:4px;">
-        <span style="font-weight:600; color:var(--text);">${s}</span>
-        <span style="font-weight:700; color:var(--text);">${counts[s]} orders</span>
+    <div style="margin-bottom: 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 6px;">
+        <span style="font-weight: 700; color: var(--text); text-transform: uppercase; font-size: 12px; letter-spacing: 0.04em;">${s}</span>
+        <span style="font-weight: 600; color: var(--text-secondary); font-size: 12px; background: var(--surface-2); padding: 2px 8px; border-radius: var(--radius-full); border: 1px solid var(--border-light);">${counts[s]} ${counts[s] === 1 ? 'order' : 'orders'}</span>
       </div>
-      <div class="bar-track" style="height:8px; background:var(--border-light); border-radius:999px; overflow:hidden;">
-        <div class="bar-fill" style="--target-width:${(counts[s] / max) * 100}%; background:${STATUS_COLOR[s]}; height:100%; border-radius:999px; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);"></div>
+      <div class="bar-track" style="height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-light);">
+        <div class="bar-fill" style="--target-width: ${(counts[s] / max) * 100}%; background: ${STATUS_COLOR[s]}; height: 100%; border-radius: 999px; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);"></div>
       </div>
     </div>`).join("");
 
@@ -185,7 +185,7 @@ function renderStatusChart(orders) {
   });
 }
 
-function renderRecentOrders(orders) {
+function renderRecentOrders(orders, products = []) {
   if (orders.length === 0) {
     recentOrdersWrap.innerHTML = `
       <div class="empty-state" style="padding:32px;">
@@ -200,30 +200,193 @@ function renderRecentOrders(orders) {
 
   const recent = [...orders]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, 6);
+    .slice(0, 8);
 
   recentOrdersWrap.innerHTML = `
     <div class="data-table-wrapper">
     <table class="data-table">
       <thead>
-        <tr><th>Order</th><th>Total</th><th>Status</th><th>Placed</th></tr>
+        <tr>
+          <th style="padding:14px 14px;">Order ID</th>
+          <th style="padding:14px 14px;">Total</th>
+          <th style="padding:14px 14px;">Status</th>
+          <th style="padding:14px 14px;">Placed</th>
+          <th style="padding:14px 14px; text-align:right;">Action</th>
+        </tr>
       </thead>
       <tbody>
         ${recent.map((o) => `
-          <tr>
-            <td style="font-family:monospace;font-size:13px;word-break:break-all;font-weight:600;">${o.orderId || ""}</td>
-            <td style="font-weight:700; color:var(--accent);">${fmtCurrency(o.totalAmount || 0)}</td>
-            <td><span class="${badgeClass(o.status)}">${o.status}</span></td>
-            <td style="color:var(--text-muted);font-size:13px;">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+          <tr class="recent-order-row" data-order-id="${o.orderId}" style="cursor:pointer; transition:background var(--transition);">
+            <td style="font-family:monospace;font-size:13px;word-break:break-all;font-weight:600;padding:16px 14px;">${o.orderId || ""}</td>
+            <td style="font-weight:700; color:var(--accent);padding:16px 14px;">${fmtCurrency(o.totalAmount || 0)}</td>
+            <td style="padding:16px 14px;"><span class="${badgeClass(o.status)}">${o.status}</span></td>
+            <td style="color:var(--text-muted);font-size:13px;padding:16px 14px;">${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+            <td style="padding:16px 14px; text-align:right;">
+              <button class="btn btn-outline btn-sm view-order-detail-btn" style="padding:4px 10px; font-size:12px;">View Details</button>
+            </td>
           </tr>`).join("")}
       </tbody>
     </table>
     </div>`;
+
+  recentOrdersWrap.querySelectorAll(".recent-order-row").forEach((row) => {
+    row.addEventListener("click", () => {
+      const id = row.dataset.orderId;
+      const targetOrder = orders.find((o) => o.orderId === id);
+      if (targetOrder) {
+        showAdminOrderDetailModal(targetOrder, () => loadDashboard(true), products);
+      }
+    });
+  });
+}
+
+function showAdminOrderDetailModal(o, onStatusUpdated, productsList = []) {
+  const existing = document.getElementById("adminOrderDetailModal");
+  if (existing) existing.remove();
+
+  const productMap = {};
+  if (Array.isArray(productsList)) {
+    productsList.forEach((p) => { if (p && p.productId) productMap[p.productId] = p; });
+  }
+
+  const items = o.items || [];
+  const addr = o.shippingAddress || o.address || null;
+
+  const itemsHtml = items.length > 0 ? items.map((item) => {
+    const p = productMap[item.productId] || {};
+    const imgUrl = item.imageUrl || item.image || p.imageUrl || p.image || '/placeholder.svg';
+    return `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; background:var(--surface-2); border-radius:var(--radius-sm); margin-bottom:6px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <img src="${imgUrl}" alt="${item.productName || item.name || p.name || 'Product'}" style="width:44px; height:44px; object-fit:cover; border-radius:6px; background:var(--border-light);" onerror="this.src='/placeholder.svg'" />
+        <div>
+          <div style="font-weight:600; font-size:13px; color:var(--text);">${item.productName || item.name || p.name || "Product"}</div>
+          <div style="font-size:11px; color:var(--text-muted);">₹${item.price || p.price || 0} × ${item.quantity || 1}</div>
+        </div>
+      </div>
+      <div style="font-weight:700; font-size:13px; color:var(--accent);">₹${((item.price || p.price || 0) * (item.quantity || 1)).toLocaleString("en-IN")}</div>
+    </div>
+  `}).join("") : `<div style="font-size:13px; color:var(--text-muted); padding:8px 0;">No items listed in order.</div>`;
+
+  const modal = document.createElement("div");
+  modal.id = "adminOrderDetailModal";
+  modal.className = "modal-overlay";
+  modal.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:9999; padding:16px;";
+
+  modal.innerHTML = `
+    <div class="modal-box" style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); width:100%; max-width:640px; max-height:90vh; overflow-y:auto; padding:24px; box-shadow:var(--shadow-2xl); position:relative;">
+      <button id="closeAdminOrderModal" style="position:absolute; top:16px; right:16px; background:var(--surface-2); border:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); cursor:pointer; font-size:18px;">&times;</button>
+      
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px; padding-right:40px;">
+        <h3 style="font-size:18px; font-weight:800; margin:0;">Order Details</h3>
+        <span class="${badgeClass(o.status)}" id="modalStatusBadge">${o.status}</span>
+      </div>
+
+      <div style="background:var(--surface-2); border-radius:var(--radius); padding:16px; margin-bottom:20px; font-size:13px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div>
+          <div style="color:var(--text-muted); font-size:11px; text-transform:uppercase; font-weight:700;">Order ID</div>
+          <div style="font-family:monospace; font-weight:700; word-break:break-all; margin-top:2px;">${o.orderId}</div>
+        </div>
+        <div>
+          <div style="color:var(--text-muted); font-size:11px; text-transform:uppercase; font-weight:700;">Customer ID</div>
+          <div style="font-family:monospace; word-break:break-all; margin-top:2px;">${o.userId || "Guest"}</div>
+        </div>
+        <div>
+          <div style="color:var(--text-muted); font-size:11px; text-transform:uppercase; font-weight:700;">Placed Date</div>
+          <div style="margin-top:2px; font-weight:500;">${new Date(o.createdAt).toLocaleString("en-IN")}</div>
+        </div>
+        <div>
+          <div style="color:var(--text-muted); font-size:11px; text-transform:uppercase; font-weight:700;">Total Amount</div>
+          <div style="font-size:16px; font-weight:800; color:var(--accent); margin-top:2px;">${fmtCurrency(o.totalAmount || 0)}</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px; padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:color-mix(in srgb, var(--accent) 5%, transparent);">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin-bottom:8px;">Manage Order Status</div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <select id="adminModalStatusSelect" class="form-select" style="width:auto; flex:1; min-width:140px; padding:8px 12px; font-size:13px; font-weight:600;">
+            ${STATUS_ORDER.map((s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          <button id="adminModalUpdateStatusBtn" class="btn btn-primary btn-sm" style="padding:8px 16px; font-weight:700;">Update Status</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin-bottom:10px;">Items Ordered (${items.length})</div>
+        ${itemsHtml}
+      </div>
+
+      ${addr ? `
+      <div style="margin-bottom:20px; padding:14px; background:var(--surface-2); border-radius:var(--radius); font-size:13px;">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); margin-bottom:6px;">Shipping Address</div>
+        <div style="color:var(--text-secondary); line-height:1.5;">
+          ${typeof addr === "string" ? addr : `
+            ${addr.name ? `<div style="font-weight:700; color:var(--text);">${addr.name}</div>` : ""}
+            ${addr.line1 || addr.street ? `<div>${addr.line1 || addr.street}</div>` : ""}
+            ${addr.line2 ? `<div>${addr.line2}</div>` : ""}
+            ${[addr.city, addr.state, addr.pincode || addr.zip || addr.postalCode].filter(Boolean).join(", ") ? `<div>${[addr.city, addr.state, addr.pincode || addr.zip || addr.postalCode].filter(Boolean).join(", ")}</div>` : ""}
+            ${addr.phone ? `<div style="color:var(--text-muted); margin-top:2px;">Phone: ${addr.phone}</div>` : ""}
+          `}
+        </div>
+      </div>` : ""}
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border-light);">
+        <button id="closeAdminOrderModalBtn" class="btn btn-ghost">Close</button>
+      </div>
+    </div>`;
+
+  document.body.appendChild(modal);
+
+  const closeModal = () => modal.remove();
+  modal.querySelector("#closeAdminOrderModal").addEventListener("click", closeModal);
+  modal.querySelector("#closeAdminOrderModalBtn").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  const updateBtn = modal.querySelector("#adminModalUpdateStatusBtn");
+  if (updateBtn) {
+    updateBtn.addEventListener("click", async () => {
+      const newStatus = modal.querySelector("#adminModalStatusSelect").value;
+      updateBtn.disabled = true;
+      updateBtn.textContent = "Updating...";
+      try {
+        await api.put(`/orders/${o.orderId}/status?status=${newStatus}`);
+        showToast(`Order status updated to ${newStatus}`, "success");
+        o.status = newStatus;
+        modal.querySelector("#modalStatusBadge").className = badgeClass(newStatus);
+        modal.querySelector("#modalStatusBadge").textContent = newStatus;
+        if (onStatusUpdated) onStatusUpdated(o);
+      } catch (err) {
+        showToast(err.response?.data?.message || "Failed to update status", "error");
+      } finally {
+        updateBtn.disabled = false;
+        updateBtn.textContent = "Update Status";
+      }
+    });
+  }
 }
 
 function renderLowStock(inventory, products) {
-  const nameById = Object.fromEntries(products.map((p) => [p.productId, p.name]));
-  const low = inventory
+  const invMap = {};
+  const hasInvMap = {};
+  inventory.forEach((i) => {
+    invMap[i.productId] = i.quantity;
+    hasInvMap[i.productId] = true;
+  });
+
+  // Include ONLY active products from the product catalog (ignoring orphaned / deleted inventory records)
+  const combined = products.map((p) => {
+    const qty = invMap[p.productId] ?? p.stock ?? p.quantity ?? 0;
+    return {
+      productId: p.productId,
+      name: p.name || "Unnamed Product",
+      quantity: qty,
+      hasInventory: hasInvMap[p.productId] || false,
+    };
+  });
+
+  const low = combined
     .filter((i) => i.quantity <= LOW_STOCK_THRESHOLD)
     .sort((a, b) => a.quantity - b.quantity)
     .slice(0, 6);
@@ -243,12 +406,12 @@ function renderLowStock(inventory, products) {
   lowStockList.innerHTML = low.map((i) => `
     <div class="low-stock-item" style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-light);">
       <div>
-        <div style="font-weight:600; font-size:13px; color:var(--text);">${nameById[i.productId] || i.productId.slice(0, 8)}</div>
-        <div style="font-size:11px; color:var(--text-muted);">ID: ${i.productId.slice(0, 8)}</div>
+        <div style="font-weight:600; font-size:13px; color:var(--text);">${i.name}</div>
+        <div style="font-size:11px; color:var(--text-muted); font-family:monospace;">ID: ${i.productId.slice(0, 8)}</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
         <span class="stock-pill ${i.quantity <= CRITICAL_STOCK_THRESHOLD ? "critical" : ""}" style="font-weight:700;">${i.quantity} left</span>
-        <button class="btn btn-outline btn-sm quick-restock-btn" data-pid="${i.productId}" data-curr="${i.quantity}" data-add="10" style="padding:2px 8px; font-size:11px; height:26px;">+10</button>
+        <button class="btn btn-outline btn-sm quick-restock-btn" data-pid="${i.productId}" data-curr="${i.quantity}" data-has-inv="${i.hasInventory}" data-add="10" style="padding:2px 8px; font-size:11px; height:26px;">+10</button>
       </div>
     </div>`).join("");
 
@@ -257,10 +420,19 @@ function renderLowStock(inventory, products) {
       const pid = e.currentTarget.dataset.pid;
       const curr = Number(e.currentTarget.dataset.curr || 0);
       const add = Number(e.currentTarget.dataset.add || 10);
+      const hasInv = e.currentTarget.dataset.hasInv === "true";
       e.currentTarget.disabled = true;
       e.currentTarget.textContent = "...";
       try {
-        await api.put(`/inventory/${pid}`, { quantity: curr + add });
+        if (hasInv) {
+          await api.put(`/inventory/${pid}/add-stock?quantity=${add}`).catch(() => 
+            api.put(`/inventory/${pid}`, { quantity: curr + add })
+          );
+        } else {
+          await api.post("/inventory", { productId: pid, quantity: curr + add }).catch(() =>
+            api.put(`/inventory/${pid}`, { quantity: curr + add })
+          );
+        }
         showToast(`Restocked +${add} items!`, "success");
         loadDashboard(true);
       } catch (err) {

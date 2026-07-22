@@ -114,49 +114,166 @@ if (!productId) {
   contentEl.style.display = "none";
   msg.textContent = "No product ID provided.";
 } else {
-  contentEl.innerHTML = skProduct;
-  contentEl.style.display = "";
+  // Render Navbar non-blocking
+  renderNavbar("navbar");
+  requireAuth().catch(() => {});
 
-  async function fetchCartWithRetry(retries = 3) {
-    for (let i = 0; i < retries; i++) {
-      try {
-        const res = await api.get("/cart");
-        return res;
-      } catch (err) {
-        if (i === retries - 1) return { data: [] };
-        await new Promise((r) => setTimeout(r, 600 * (i + 1)));
-      }
+  function getSyncProduct(id) {
+    try {
+      const raw = localStorage.getItem("cache:products:persistent");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const items = Array.isArray(parsed) ? parsed : (parsed.data || []);
+      return items.find((p) => p.productId === id) || null;
+    } catch {
+      return null;
     }
   }
 
-  try {
-    const [, , productRes, inventoryRes] = await Promise.all([
-      requireAuth(),
-      renderNavbar("navbar"),
-      api.get(`/products/${productId}`).catch((err) => ({ failed: true, err })),
-      api.get(`/inventory/${productId}`).catch((err) => ({ failed: true, err }))
-    ]);
-    const cartRes = await fetchCartWithRetry();
+  const syncP = getSyncProduct(productId);
+  if (syncP) {
+    contentEl.style.display = "";
+    renderProductDetails(syncP, null, []);
+  } else {
+    contentEl.innerHTML = skProduct;
+    contentEl.style.display = "";
+  }
 
-    if (productRes.failed) {
+  async function initProductPage() {
+    let p = syncP;
+    if (!p) {
+      const pRes = await api.get(`/products/${productId}`).catch(() => null);
+      if (pRes && pRes.data) p = pRes.data;
+    }
+
+    if (!p) {
       contentEl.style.display = "none";
       msg.textContent = "Product not found.";
-    } else {
-      const p = productRes.data;
+      return;
+    }
 
+    if (!syncP) {
+      renderProductDetails(p, null, []);
+    }
+
+    // Fetch live inventory and cart status in background and update controls in-place
+    Promise.all([
+      api.get(`/inventory/${productId}`).catch(() => null),
+      api.get("/cart").catch(() => ({ data: [] })),
+      getProductsCached().catch(() => ({ data: [] }))
+    ]).then(([invRes, cartRes, prodsRes]) => {
       let stockQty = null;
-      let inStock = false;
-      if (!inventoryRes.failed) {
-        stockQty = inventoryRes.data.quantity;
-        inStock = stockQty > 0;
+      if (invRes && invRes.data) stockQty = invRes.data.quantity;
+      const cartItems = (cartRes && cartRes.data) || [];
+      
+      updateProductControls(p, stockQty, cartItems);
+      renderRelated(p, (prodsRes && prodsRes.data) || []);
+    });
+  }
+
+  function renderProductDetails(p, stockQty, cartItems) {
+    const inStock = stockQty === null ? true : stockQty > 0;
+    const cartItem = cartItems.find((ci) => ci.productId === productId);
+    const inCart = !!cartItem;
+    const cartQty = cartItem ? cartItem.quantity : 0;
+
+    const actionHtml = !inStock
+      ? `<button id="addToCartBtn" class="btn btn-primary btn-sm" disabled>Out of Stock</button>`
+      : inCart
+        ? `<div class="cart-qty-controls product-qty-controls">
+            <button class="cart-qty-btn qtyMinus" type="button">&minus;</button>
+            <input type="number" min="1" value="${cartQty}" class="cart-qty-input qtyInput" />
+            <button class="cart-qty-btn qtyPlus" type="button">&plus;</button>
+          </div>
+          <span class="in-cart-label">In cart</span>`
+        : `<button id="addToCartBtn" class="btn btn-primary btn-sm">Add to Cart</button>`;
+
+    contentEl.innerHTML = `
+      <div class="product-detail">
+        <div>
+          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-detail-img" onerror="this.src='/placeholder.svg'" />
+        </div>
+        <div class="product-detail-info">
+          ${p.category ? `<span class="product-detail-category">${p.category}</span>` : ""}
+          <h1 class="product-detail-title">${p.name}</h1>
+          <p class="product-detail-desc">${p.description}</p>
+          <p class="product-detail-price">₹${p.price}</p>
+          <div id="productStockBadge" class="product-detail-stock ${inStock ? "in-stock" : "out-of-stock"}">
+            <span class="stock-dot"></span>
+            <span id="stockText">${stockQty !== null ? (inStock ? `${stockQty} in stock` : "Out of stock") : "In stock"}</span>
+          </div>
+          <div id="productActionsWrap" class="product-detail-actions">
+            ${actionHtml}
+          </div>
+          <p id="addToCartMsg"></p>
+        </div>
+      </div>
+      <div class="mt-3" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
+        <button id="productWishlistBtn" class="btn btn-outline ${isInWishlist(productId) ? 'active' : ''}" style="${isInWishlist(productId) ? 'color:#ef4444; border-color:rgba(239,68,68,0.4);' : ''}" aria-label="Save to Wishlist">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="${isInWishlist(productId) ? '#ef4444' : 'none'}" stroke="${isInWishlist(productId) ? '#ef4444' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          ${isInWishlist(productId) ? 'Saved' : 'Wishlist'}
+        </button>
+        <button id="shareBtn" class="btn btn-outline" aria-label="Share product link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share
+        </button>
+      </div>`;
+
+    const wBtn = document.getElementById("productWishlistBtn");
+    if (wBtn) {
+      wBtn.addEventListener("click", () => {
+        const isSaved = toggleWishlist(productId);
+        const svg = wBtn.querySelector("svg");
+        if (isSaved) {
+          wBtn.style.color = "#ef4444";
+          wBtn.style.borderColor = "rgba(239,68,68,0.4)";
+          svg.setAttribute("fill", "#ef4444");
+          svg.setAttribute("stroke", "#ef4444");
+          wBtn.childNodes[2].textContent = " Saved";
+          showToast("Added to Wishlist! ❤️", "success");
+        } else {
+          wBtn.style.color = "";
+          wBtn.style.borderColor = "";
+          svg.setAttribute("fill", "none");
+          svg.setAttribute("stroke", "currentColor");
+          wBtn.childNodes[2].textContent = " Wishlist";
+          showToast("Removed from Wishlist", "info");
+        }
+      });
+    }
+
+    document.getElementById("shareBtn")?.addEventListener("click", async () => {
+      const shareData = { title: p.name, text: p.description, url: window.location.href };
+      if (navigator.share) {
+        try { await navigator.share(shareData); } catch {}
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast("Product link copied to clipboard!", "success");
       }
+    });
 
-      const cartItems = cartRes.data || [];
-      const cartItem = cartItems.find((ci) => ci.productId === productId);
-      const inCart = !!cartItem;
-      const cartQty = cartItem ? cartItem.quantity : 0;
+    bindCartActions(p, inStock, inCart);
+  }
 
-      const actionHtml = !inStock
+  function updateProductControls(p, stockQty, cartItems) {
+    const inStock = stockQty === null ? true : stockQty > 0;
+    const cartItem = cartItems.find((ci) => ci.productId === productId);
+    const inCart = !!cartItem;
+    const cartQty = cartItem ? cartItem.quantity : 0;
+
+    const stockBadge = document.getElementById("productStockBadge");
+    const stockText = document.getElementById("stockText");
+    if (stockBadge && stockText) {
+      stockBadge.className = `product-detail-stock ${inStock ? "in-stock" : "out-of-stock"}`;
+      stockText.textContent = stockQty !== null ? (inStock ? `${stockQty} in stock` : "Out of stock") : "In stock";
+    }
+
+    const actionsWrap = document.getElementById("productActionsWrap");
+    if (actionsWrap) {
+      actionsWrap.innerHTML = !inStock
         ? `<button id="addToCartBtn" class="btn btn-primary btn-sm" disabled>Out of Stock</button>`
         : inCart
           ? `<div class="cart-qty-controls product-qty-controls">
@@ -167,75 +284,14 @@ if (!productId) {
             <span class="in-cart-label">In cart</span>`
           : `<button id="addToCartBtn" class="btn btn-primary btn-sm">Add to Cart</button>`;
 
-      contentEl.innerHTML = `
-        <div class="product-detail">
-          <div>
-            <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-detail-img" onerror="this.src='/placeholder.svg'" />
-          </div>
-          <div class="product-detail-info">
-            ${p.category ? `<span class="product-detail-category">${p.category}</span>` : ""}
-            <h1 class="product-detail-title">${p.name}</h1>
-            <p class="product-detail-desc">${p.description}</p>
-            <p class="product-detail-price">₹${p.price}</p>
-            <div class="product-detail-stock ${inStock ? "in-stock" : "out-of-stock"}">
-              <span class="stock-dot"></span>
-              ${stockQty !== null ? (inStock ? `${stockQty} in stock` : "Out of stock") : "Stock info unavailable"}
-            </div>
-            <div class="product-detail-actions">
-              ${actionHtml}
-            </div>
-            <p id="addToCartMsg"></p>
-          </div>
-        </div>
-        <div class="mt-3" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-          <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
-          <button id="productWishlistBtn" class="btn btn-outline ${isInWishlist(productId) ? 'active' : ''}" style="${isInWishlist(productId) ? 'color:#ef4444; border-color:rgba(239,68,68,0.4);' : ''}" aria-label="Save to Wishlist">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="${isInWishlist(productId) ? '#ef4444' : 'none'}" stroke="${isInWishlist(productId) ? '#ef4444' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-            </svg>
-            ${isInWishlist(productId) ? 'Saved' : 'Wishlist'}
-          </button>
-          <button id="shareBtn" class="btn btn-outline" aria-label="Share product link">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            Share
-          </button>
-        </div>`;
+      bindCartActions(p, inStock, inCart);
+    }
+  }
 
-      const wBtn = document.getElementById("productWishlistBtn");
-      if (wBtn) {
-        wBtn.addEventListener("click", () => {
-          const isSaved = toggleWishlist(productId);
-          const svg = wBtn.querySelector("svg");
-          if (isSaved) {
-            wBtn.style.color = "#ef4444";
-            wBtn.style.borderColor = "rgba(239,68,68,0.4)";
-            svg.setAttribute("fill", "#ef4444");
-            svg.setAttribute("stroke", "#ef4444");
-            wBtn.childNodes[2].textContent = " Saved";
-            showToast("Added to Wishlist! ❤️", "success");
-          } else {
-            wBtn.style.color = "";
-            wBtn.style.borderColor = "";
-            svg.setAttribute("fill", "none");
-            svg.setAttribute("stroke", "currentColor");
-            wBtn.childNodes[2].textContent = " Wishlist";
-            showToast("Removed from Wishlist", "info");
-          }
-        });
-      }
-
-      document.getElementById("shareBtn")?.addEventListener("click", async () => {
-        const shareData = { title: p.name, text: p.description, url: window.location.href };
-        if (navigator.share) {
-          try { await navigator.share(shareData); } catch {}
-        } else {
-          await navigator.clipboard.writeText(window.location.href);
-          showToast("Product link copied to clipboard!", "success");
-        }
-      });
-
-      if (inStock && !inCart) {
-        const addBtn = document.getElementById("addToCartBtn");
+  function bindCartActions(p, inStock, inCart) {
+    if (inStock && !inCart) {
+      const addBtn = document.getElementById("addToCartBtn");
+      if (addBtn) {
         addBtn.addEventListener("click", async () => {
           const addMsg = document.getElementById("addToCartMsg");
 
@@ -248,7 +304,7 @@ if (!productId) {
             addBtn.classList.remove("btn-loading");
             addBtn.classList.add("btn-added");
             addBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Added to Cart';
-            addMsg.textContent = "";
+            if (addMsg) addMsg.textContent = "";
             setTimeout(() => {
               const actionsEl = document.querySelector(".product-detail-actions");
               if (actionsEl) {
@@ -266,24 +322,21 @@ if (!productId) {
             addBtn.disabled = false;
             addBtn.classList.remove("btn-loading");
             addBtn.innerHTML = "Add to Cart";
-            addMsg.textContent = err.response?.data?.message || "Failed to add to cart.";
-            addMsg.className = "error";
+            if (addMsg) {
+              addMsg.textContent = err.response?.data?.message || "Failed to add to cart.";
+              addMsg.className = "error";
+            }
           }
         });
       }
-
-      if (inCart) {
-        wireQtyControls(contentEl);
-      }
-
-      getProductsCached()
-        .then((res) => renderRelated(p, res.data || []))
-        .catch(() => {});
     }
-  } catch (err) {
-    contentEl.style.display = "none";
-    msg.textContent = "Failed to load product — check console.";
+
+    if (inCart) {
+      wireQtyControls(contentEl);
+    }
   }
+
+  initProductPage();
 }
 
 renderFooter();

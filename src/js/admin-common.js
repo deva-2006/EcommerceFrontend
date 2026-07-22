@@ -29,7 +29,19 @@ if (navEl) {
     <header class="header">
       <div class="header-inner">
         <a href="/admin/dashboard.html" class="nav-brand">
-          <span class="nav-brand-icon">S</span>
+          <span class="nav-brand-logo-badge">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="32" height="32" rx="9" fill="url(#svNavGradAdmin)"/>
+              <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <defs>
+                <linearGradient id="svNavGradAdmin" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#4f46e5"/>
+                  <stop offset="0.5" stop-color="#7c3aed"/>
+                  <stop offset="1" stop-color="#e11d48"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
           ShopVibe Admin
         </a>
         <nav class="nav-actions">
@@ -91,10 +103,13 @@ if (navEl) {
     });
   }
 
-  document.getElementById("adminLogoutBtn").addEventListener("click", async () => {
-    await doSignOut();
-    window.location.href = "/login.html";
-  });
+  const logoutBtn = document.getElementById("adminLogoutBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      await doSignOut();
+      window.location.href = "/login.html";
+    });
+  }
 
   const mobileLogoutBtn = document.getElementById("adminMobileLogoutBtn");
   if (mobileLogoutBtn) {
@@ -120,10 +135,20 @@ if (navEl) {
   }
 }
 
+function warmUpAdminEndpoints() {
+  warmUpLambdas();
+  api.get("/orders/all").catch(() => {});
+  api.get("/products").catch(() => {});
+  api.get("/inventory").catch(() => {});
+}
+
+// Immediate execution on module load
+warmUpAdminEndpoints();
+
 requireAdmin().then((ok) => {
   if (ok) {
     hideLoader("loader");
-    warmUpLambdas();
+    warmUpAdminEndpoints();
   }
 });
 

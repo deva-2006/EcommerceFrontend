@@ -7,11 +7,17 @@ const observer = new IntersectionObserver(
       }
     });
   },
-  { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
+  { threshold: 0.01, rootMargin: "300px 0px 300px 0px" }
 );
 
 function observeReveals() {
-  document.querySelectorAll("[data-reveal]:not(.revealed)").forEach((el) => observer.observe(el));
+  document.querySelectorAll("[data-reveal]").forEach((el) => {
+    if (window.innerWidth <= 768) {
+      el.classList.add("revealed");
+    } else if (!el.classList.contains("revealed")) {
+      observer.observe(el);
+    }
+  });
 }
 
 observeReveals();

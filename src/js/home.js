@@ -1,6 +1,6 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar, updateCartBadge } from "../components/navbar.js";
-import { getProductsCached, warmUpLambdas } from "./api.js";
+import { getProductsCached } from "./api.js";
 import { setupHoverPrefetch, prefetchRoutes } from "./prefetch.js";
 import { isInWishlist, toggleWishlist } from "./wishlist-helper.js";
 import { showToast } from "../components/toast.js";
@@ -11,16 +11,50 @@ const contentEl = document.getElementById("homeContent");
 const msg = document.getElementById("msg");
 
 let allProducts = [];
-let cartMap = new Map();
+function getSyncCartMap() {
+  const map = new Map();
+  try {
+    const raw = localStorage.getItem("cache:cart:items");
+    if (raw) {
+      const items = JSON.parse(raw);
+      if (Array.isArray(items)) {
+        items.forEach((item) => {
+          if (item && item.productId) map.set(item.productId, item);
+        });
+      }
+    }
+  } catch {}
+  return map;
+}
+
+let cartMap = getSyncCartMap();
 let slideshowInterval = null;
 
+function getSyncAllProducts() {
+  try {
+    const raw = localStorage.getItem("cache:products:persistent");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : (parsed.data || []);
+  } catch {
+    return [];
+  }
+}
+
+const syncProducts = getSyncAllProducts();
 const skCard = `<div class="skeleton-product-card"><div class="skeleton skeleton-img"></div><div class="skeleton-body"><div class="skeleton" style="height:14px;width:80%"></div><div class="skeleton" style="height:12px;width:60%"></div><div class="skeleton" style="height:12px;width:30%"></div></div></div>`;
 
-contentEl.innerHTML = `
-  <div class="skeleton skeleton-hero"></div>
-  <div class="skeleton-product-grid">${skCard.repeat(6)}</div>
-`;
-contentEl.style.display = "";
+if (syncProducts.length > 0) {
+  allProducts = syncProducts;
+  contentEl.style.display = "";
+  renderPage(allProducts);
+} else {
+  contentEl.innerHTML = `
+    <div class="skeleton skeleton-hero"></div>
+    <div class="skeleton-product-grid">${skCard.repeat(6)}</div>
+  `;
+  contentEl.style.display = "";
+}
 
 async function fetchCartWithRetry(retries = 3) {
   for (let i = 0; i < retries; i++) {
@@ -34,14 +68,34 @@ async function fetchCartWithRetry(retries = 3) {
   }
 }
 
+function updateCardActionsInPlace() {
+  allProducts.forEach((p) => {
+    const card = contentEl.querySelector(`.product-card[data-product-id="${p.productId}"]`);
+    if (card) {
+      const wrap = card.querySelector(".product-card-action-wrap");
+      if (wrap) {
+        wrap.innerHTML = renderCardAction(p);
+      }
+    }
+  });
+  wireAllCards();
+}
+
 async function refreshCartMap() {
   const res = await fetchCartWithRetry();
-  const items = res.data || [];
+  const rawData = res.data;
+  const items = Array.isArray(rawData) ? rawData : (rawData?.items || rawData?.cartItems || []);
+  try { localStorage.setItem("cache:cart:items", JSON.stringify(items)); } catch {}
   cartMap = new Map();
+  let totalQty = 0;
   for (const item of items) {
-    cartMap.set(item.productId, item);
+    if (item && item.productId) {
+      cartMap.set(item.productId, item);
+      totalQty += (parseInt(item.quantity) || 1);
+    }
   }
-  updateCartBadge(items.length);
+  updateCartBadge(totalQty);
+  updateCardActionsInPlace();
 }
 
 function wireCardQtyControls(card) {
@@ -98,7 +152,7 @@ function renderProductGrid(products) {
       (p) => `
       <div class="product-card" data-product-id="${p.productId}">
         <a href="/product.html?id=${p.productId}" class="product-card-img-link">
-          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" loading="lazy" onerror="this.src='/placeholder.svg'" />
+          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" onerror="this.src='/placeholder.svg'" />
         </a>
         <button class="product-card-wishlist ${isInWishlist(p.productId) ? 'active' : ''}" data-product-id="${p.productId}" aria-label="Wishlist">
           <svg viewBox="0 0 24 24" fill="${isInWishlist(p.productId) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -397,11 +451,12 @@ if (productsRes instanceof Error) {
   msg.textContent = "Failed to load products — check console.";
 } else {
   allProducts = productsRes.data || [];
-  warmUpLambdas();
   prefetchRoutes(['/cart.html', '/product.html', '/profile.html', '/orders.html']);
-  await refreshCartMap();
   renderPage(allProducts);
   applySearchFromUrl();
+
+  // Load cart in background and update card actions in-place
+  refreshCartMap().catch(() => {});
 }
 
 let searchDebounceTimer = null;
@@ -413,22 +468,5 @@ window.addEventListener("search", (e) => {
 });
 
 // Back to Top Button
-const backToTopBtn = document.createElement("button");
-backToTopBtn.className = "back-to-top";
-backToTopBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`;
-backToTopBtn.setAttribute("aria-label", "Back to top");
-document.body.appendChild(backToTopBtn);
-
-window.addEventListener("scroll", () => {
-  if (window.scrollY > 400) {
-    backToTopBtn.classList.add("visible");
-  } else {
-    backToTopBtn.classList.remove("visible");
-  }
-});
-backToTopBtn.addEventListener("click", () => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
 renderFooter();
 

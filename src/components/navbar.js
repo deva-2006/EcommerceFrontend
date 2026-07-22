@@ -1,6 +1,6 @@
 import { doSignOut, getAccessToken, getCachedUserAttributes } from "../js/auth.js";
 import { initTheme, toggleTheme, getTheme } from "../js/theme.js";
-import { getProductsCached } from "../js/api.js";
+import api, { getProductsCached } from "../js/api.js";
 
 initTheme();
 
@@ -13,7 +13,19 @@ export async function renderNavbar(containerId) {
       <header class="header">
         <div class="header-inner">
           <a href="/home.html" class="nav-brand">
-            <span class="nav-brand-icon">S</span>
+            <span class="nav-brand-logo-badge">
+              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="32" height="32" rx="9" fill="url(#svNavGrad1)"/>
+                <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="svNavGrad1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#4f46e5"/>
+                    <stop offset="0.5" stop-color="#7c3aed"/>
+                    <stop offset="1" stop-color="#e11d48"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
             ShopVibe
           </a>
 
@@ -25,6 +37,10 @@ export async function renderNavbar(containerId) {
           </div>
 
           <nav class="nav-actions">
+            <a href="/cart.html" class="nav-cart-btn" title="Cart" aria-label="Cart">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span class="nav-cart-badge" id="cartBadge" style="display:inline-flex;">0</span>
+            </a>
             <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
             <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
             <a href="/signup.html" class="btn btn-primary btn-sm">Sign Up</a>
@@ -80,7 +96,19 @@ if (isAdminRoute) {
       <div class="header-inner">
         <div style="display:flex; align-items:center; gap:12px;">
           <a href="/admin/dashboard.html" class="nav-brand">
-            <span class="nav-brand-icon" style="background:var(--purple);">A</span>
+            <span class="nav-brand-logo-badge">
+              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="32" height="32" rx="9" fill="url(#svNavGrad2)"/>
+                <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="svNavGrad2" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#4f46e5"/>
+                    <stop offset="0.5" stop-color="#7c3aed"/>
+                    <stop offset="1" stop-color="#e11d48"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
             ShopVibe Admin
           </a>
         </div>
@@ -121,7 +149,19 @@ container.innerHTML = `
     <header class="header">
       <div class="header-inner">
         <a href="/home.html" class="nav-brand">
-          <span class="nav-brand-icon">S</span>
+          <span class="nav-brand-logo-badge">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="32" height="32" rx="9" fill="url(#svNavGrad3)"/>
+              <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <defs>
+                <linearGradient id="svNavGrad3" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#4f46e5"/>
+                  <stop offset="0.5" stop-color="#7c3aed"/>
+                  <stop offset="1" stop-color="#e11d48"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
           ShopVibe
         </a>
 
@@ -141,7 +181,7 @@ container.innerHTML = `
         <nav class="nav-actions">
           <a href="/cart.html" class="nav-cart-btn" title="Cart" aria-label="Cart">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-            <span class="nav-cart-badge" id="cartBadge" style="display:none;">0</span>
+            <span class="nav-cart-badge" id="cartBadge" style="display:inline-flex;">0</span>
           </a>
           <div class="nav-user">
             <span class="nav-user-avatar" id="mobileProfileTrigger">${initial}</span>
@@ -180,8 +220,11 @@ container.innerHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span>Orders</span>
       </a>
-      <a href="/cart.html" class="mobile-bottom-nav-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <a href="/cart.html" class="mobile-bottom-nav-item${path === "/cart.html" ? " active" : ""}">
+        <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="nav-cart-badge" id="mobileCartBadge" style="display:inline-flex;">0</span>
+        </div>
         <span>Cart</span>
       </a>
     </nav>
@@ -193,6 +236,17 @@ container.innerHTML = `
   wireGlobalSearch();
   renderSubNav();
   initMobileSearch();
+
+  // Initialize cart badge synchronously from cache to avoid 0-flashes
+  const cachedCount = parseInt(localStorage.getItem("cache:cart:count")) || 0;
+  updateCartBadge(cachedCount);
+
+  // Auto-fetch cart items to update badge with live count
+  api.get("/cart").then((res) => {
+    const items = res?.data || [];
+    const totalQty = Array.isArray(items) ? items.reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0) : 0;
+    updateCartBadge(totalQty);
+  }).catch(() => {});
 }
 
 function wireLogout() {
@@ -238,10 +292,13 @@ function debounce(fn, ms) {
   };
 }
 
+let _sharedProducts = null;
 async function fetchProductsForAutocomplete() {
+  if (_sharedProducts) return _sharedProducts;
   try {
     const res = await getProductsCached();
-    return (res.data || []).filter(Boolean);
+    _sharedProducts = (res.data || []).filter(Boolean);
+    return _sharedProducts;
   } catch {
     return [];
   }
@@ -530,12 +587,23 @@ async function renderSubNav() {
 
 export function updateCartBadge(count) {
   const badge = document.getElementById("cartBadge");
-  if (badge) {
-    if (count > 0) {
-      badge.textContent = count;
-      badge.style.display = "flex";
-    } else {
-      badge.style.display = "none";
-    }
+  const mobileBadge = document.getElementById("mobileCartBadge");
+
+  let num = parseInt(count);
+  if (isNaN(num)) {
+    num = parseInt(localStorage.getItem("cache:cart:count")) || 0;
+  } else {
+    try { localStorage.setItem("cache:cart:count", String(num)); } catch {}
   }
+
+  [badge, mobileBadge].forEach((b) => {
+    if (b) {
+      if (num > 0) {
+        b.textContent = num > 99 ? "99+" : num;
+        b.style.display = "inline-flex";
+      } else {
+        b.style.display = "none";
+      }
+    }
+  });
 }
