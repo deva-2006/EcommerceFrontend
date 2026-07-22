@@ -1,4 +1,4 @@
-import{i as L,h as E,g as u,k as S,d as h,t as x}from"./theme-CTJ2Kx7C.js";import{g as w}from"./api-0-2fa9mm.js";L();async function B(t){const n=document.getElementById(t);if(!await E()){n.innerHTML=`
+import{i as L,h as E,g as h,k as S,d as u,t as x}from"./theme-fXopvvLg.js";import{g as w}from"./api-BrmJk7Kx.js";L();async function B(t){const n=document.getElementById(t);if(!await E()){n.innerHTML=`
       <header class="header">
         <div class="header-inner">
           <a href="/home.html" class="nav-brand">
@@ -14,7 +14,7 @@ import{i as L,h as E,g as u,k as S,d as h,t as x}from"./theme-CTJ2Kx7C.js";impor
           </div>
 
           <nav class="nav-actions">
-            <button id="themeToggle" class="btn btn-ghost btn-sm">${u()==="dark"?"Light":"Dark"}</button>
+            <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${h()==="dark"?"Light":"Dark"}</button>
             <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
             <a href="/signup.html" class="btn btn-primary btn-sm">Sign Up</a>
           </nav>
@@ -73,7 +73,7 @@ import{i as L,h as E,g as u,k as S,d as h,t as x}from"./theme-CTJ2Kx7C.js";impor
             <span class="nav-user-email">${i}</span>
           </div>
           <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
-          <button id="themeToggle" class="btn btn-ghost btn-sm">${u()==="dark"?"Light":"Dark"}</button>
+          <button id="themeToggle" class="btn btn-ghost btn-sm">${h()==="dark"?"Light":"Dark"}</button>
         </nav>
       </div>
     </header>
@@ -110,7 +110,7 @@ import{i as L,h as E,g as u,k as S,d as h,t as x}from"./theme-CTJ2Kx7C.js";impor
         <span>Cart</span>
       </a>
     </nav>
-    <div class="site-credit">Deva S</div>`,document.getElementById("logoutBtn").addEventListener("click",async()=>{await h(),window.location.href="/login.html"});const c=document.getElementById("mobileLogoutBtn");c&&c.addEventListener("click",async()=>{await h(),window.location.href="/login.html"});const e=document.getElementById("mobileProfileTrigger"),o=document.getElementById("mobileProfileDropdown");e&&o&&(e.addEventListener("click",a=>{a.stopPropagation(),o.classList.toggle("open")}),document.addEventListener("click",a=>{!o.contains(a.target)&&!e.contains(a.target)&&o.classList.remove("open")})),p(),f(),g(),v()}function p(){const t=document.getElementById("themeToggle");t&&t.addEventListener("click",()=>{const n=x();t.textContent=n==="dark"?"Light":"Dark"})}function b(t,n){let r;return(...i)=>{clearTimeout(r),r=setTimeout(()=>t(...i),n)}}async function y(){try{return((await w()).data||[]).filter(Boolean)}catch{return[]}}function k(t,n,r){if(!t.length){r.innerHTML='<div class="autocomplete-empty">No products found</div>';return}r.innerHTML=t.slice(0,8).map((i,s)=>`
+    <div class="site-credit">Deva S</div>`,document.getElementById("logoutBtn").addEventListener("click",async()=>{await u(),window.location.href="/login.html"});const c=document.getElementById("mobileLogoutBtn");c&&c.addEventListener("click",async()=>{await u(),window.location.href="/login.html"});const e=document.getElementById("mobileProfileTrigger"),o=document.getElementById("mobileProfileDropdown");e&&o&&(e.addEventListener("click",a=>{a.stopPropagation(),o.classList.toggle("open")}),document.addEventListener("click",a=>{!o.contains(a.target)&&!e.contains(a.target)&&o.classList.remove("open")})),p(),f(),g(),v()}function p(){const t=document.getElementById("themeToggle");t&&t.addEventListener("click",()=>{const n=x();t.textContent=n==="dark"?"Light":"Dark"})}function b(t,n){let r;return(...i)=>{clearTimeout(r),r=setTimeout(()=>t(...i),n)}}async function y(){try{return((await w()).data||[]).filter(Boolean)}catch{return[]}}function k(t,n,r){if(!t.length){r.innerHTML='<div class="autocomplete-empty">No products found</div>';return}r.innerHTML=t.slice(0,8).map((i,s)=>`
     <div class="autocomplete-item" data-index="${s}" data-id="${i.productId}">
       <img src="${i.imageUrl||"/placeholder.svg"}" alt="${i.name||""}" onerror="this.src='/placeholder.svg'" />
       <div class="autocomplete-item-info">

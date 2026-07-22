@@ -1,7 +1,7 @@
 import axios from "axios";
 import { getAccessToken } from "./auth.js";
 
-const BASE_URL = "https://73svzbgcrf.execute-api.us-east-1.amazonaws.com";
+const BASE_URL = import.meta.env.VITE_API_URL || "https://73svzbgcrf.execute-api.us-east-1.amazonaws.com";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -99,6 +99,10 @@ export function prefetchProduct(id) {
 }
 
 export function warmUpLambdas() {
+  // Fire lightweight requests / health pings in background to warm up Lambdas
+  api.get("/health").catch(() => {});
+  api.get("/products/health").catch(() => {});
+  api.get("/inventory/health").catch(() => {});
   api.get("/cart").catch(() => {});
   api.get("/orders").catch(() => {});
 }

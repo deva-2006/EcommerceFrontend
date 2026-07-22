@@ -1,4 +1,4 @@
-import{a as c,k as p}from"./theme-CTJ2Kx7C.js";import"./bg-effects-CAZEL-uF.js";import{r as v}from"./navbar-rX0dbEJI.js";import{a as f}from"./api-0-2fa9mm.js";const a=document.getElementById("profileContent"),m=document.getElementById("msg"),u=`
+import{a as c,k as p}from"./theme-fXopvvLg.js";import"./bg-effects-CAZEL-uF.js";import{r as v}from"./navbar-CPq4eDNt.js";import{a as f}from"./api-BrmJk7Kx.js";const a=document.getElementById("profileContent"),m=document.getElementById("msg"),u=`
   <div class="mt-3 mb-3">
     <h2 class="section-title">My Profile</h2>
     <p class="section-subtitle">Your account information</p>

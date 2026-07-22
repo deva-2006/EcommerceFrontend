@@ -2,12 +2,7 @@ import { initTheme } from "./theme.js";
 initTheme();
 
 import { doConfirmSignUp, doResendSignUp, doSignIn, isAdmin } from "./auth.js";
-import api from "./api.js";
-
-function warmUpLambdas() {
-  api.get("/cart").catch(() => {});
-  api.get("/orders").catch(() => {});
-}
+import api, { warmUpLambdas } from "./api.js";
 
 const emailInput = document.getElementById("email");
 const codeInput = document.getElementById("code");

@@ -1,4 +1,4 @@
-import"./theme-CTJ2Kx7C.js";import"./bg-effects-CAZEL-uF.js";import"./admin-common-CLwO2wqS.js";import{a as o}from"./api-0-2fa9mm.js";import{s as d}from"./toast-BW1tHAZE.js";const c=document.getElementById("inventoryList"),p=document.getElementById("searchInput");let m=[],u=[];function h(r){let t="stock-healthy";r<5?t="stock-critical":r<=20&&(t="stock-low");const a=Math.min(100,r/50*100);return`
+import"./theme-fXopvvLg.js";import"./bg-effects-CAZEL-uF.js";import"./admin-common-Ba6FurEw.js";import{a as o}from"./api-BrmJk7Kx.js";import{s as d}from"./toast-BW1tHAZE.js";const c=document.getElementById("inventoryList"),p=document.getElementById("searchInput");let m=[],u=[];function h(r){let t="stock-healthy";r<5?t="stock-critical":r<=20&&(t="stock-low");const a=Math.min(100,r/50*100);return`
     <div style="width:100%; padding:4px;">
       <div style="font-size:10px;text-align:center;margin-bottom:2px;font-weight:600;">${r} in stock</div>
       <div class="stock-bar-bg">

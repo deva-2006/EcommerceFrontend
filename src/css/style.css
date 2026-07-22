@@ -1872,9 +1872,16 @@ p { line-height: 1.6; color: var(--text-secondary); }
   gap: 20px;
   align-items: start;
   transition: all var(--transition-slow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-sm);
 }
 
-.admin-item-card:hover { box-shadow: var(--shadow-md); }
+.admin-item-card:hover { 
+  box-shadow: var(--shadow-xl); 
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
 
 @media (max-width: 640px) {
   .admin-item-card { grid-template-columns: 1fr; }

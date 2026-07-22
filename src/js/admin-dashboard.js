@@ -66,7 +66,7 @@ const ICONS = {
 async function loadDashboard(isRefresh = false) {
   try {
     const [ordersRes, productsRes, inventoryRes] = await Promise.all([
-      api.get("/orders/all").catch(() => ({ data: [] })),
+      api.get("/orders").catch(() => ({ data: [] })),
       api.get("/products").catch(() => ({ data: [] })),
       api.get("/inventory").catch(() => ({ data: [] })),
     ]);

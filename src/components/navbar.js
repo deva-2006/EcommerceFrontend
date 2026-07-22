@@ -25,7 +25,7 @@ export async function renderNavbar(containerId) {
           </div>
 
           <nav class="nav-actions">
-            <button id="themeToggle" class="btn btn-ghost btn-sm">${getTheme() === "dark" ? "Light" : "Dark"}</button>
+            <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
             <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
             <a href="/signup.html" class="btn btn-primary btn-sm">Sign Up</a>
           </nav>

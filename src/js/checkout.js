@@ -187,6 +187,14 @@ placeOrderBtn.addEventListener("click", async () => {
         </div>
       </div>`;
     showToast("Order placed successfully!", "success");
+    for (let i = 0; i < 100; i++) {
+      const confetti = document.createElement("div");
+      confetti.className = "confetti";
+      confetti.style.left = Math.random() * 100 + "vw";
+      confetti.style.animationDelay = Math.random() * 2 + "s";
+      document.body.appendChild(confetti);
+      setTimeout(() => confetti.remove(), 4000);
+    }
   } catch (err) {
     const text = err.response?.data?.message || err.message || "Failed to place order.";
     msg.textContent = text;

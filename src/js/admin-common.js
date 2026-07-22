@@ -1,7 +1,7 @@
 import { requireAdmin, doSignOut } from "./auth.js";
 import { hideLoader } from "../components/loader.js";
 import { initTheme, toggleTheme, getTheme } from "./theme.js";
-import api from "./api.js";
+import api, { warmUpLambdas } from "./api.js";
 
 initTheme();
 
@@ -123,9 +123,7 @@ if (navEl) {
 requireAdmin().then((ok) => {
   if (ok) {
     hideLoader("loader");
-    if (api && typeof api.warmUpLambdas === 'function') {
-      api.warmUpLambdas();
-    }
+    warmUpLambdas();
   }
 });
 
