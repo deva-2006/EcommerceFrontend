@@ -2,6 +2,7 @@ import "./admin-common.js";
 import api, { invalidateProductsCache, uploadProductImage } from "./api.js";
 import { confirmModal } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 
 const listEl = document.getElementById("productList");
 const listMsg = document.getElementById("listMsg");
@@ -348,3 +349,5 @@ function updateProductList() {
 
 searchInput?.addEventListener("input", updateProductList);
 sortSelect?.addEventListener("change", updateProductList);
+
+renderFooter();

@@ -1,6 +1,7 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 import api from "./api.js";
 
 const contentEl = document.getElementById("checkoutContent");
@@ -68,19 +69,56 @@ contentEl.innerHTML = `
             Payment Method
           </h3>
           <div class="form-group">
-            <label class="form-label">Select payment</label>
+            <label class="form-label" style="font-weight:700; margin-bottom:10px;">Select Payment Method</label>
             <div class="payment-options">
-              <label class="payment-option selected" data-method="CREDIT_CARD">
-                <input type="radio" name="paymentMethod" value="CREDIT_CARD" checked />
-                <div class="payment-option-label">Credit Card</div>
+              <label class="payment-option selected" data-method="RAZORPAY">
+                <div class="payment-option-header">
+                  <input type="radio" name="paymentMethod" value="RAZORPAY" checked />
+                  <span class="payment-badge">Fast & Secure</span>
+                </div>
+                <div>
+                  <div class="payment-option-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    Razorpay
+                  </div>
+                  <div class="payment-option-sub">UPI, PhonePe, GPay, Cards, NetBanking</div>
+                </div>
               </label>
-              <label class="payment-option" data-method="DEBIT_CARD">
-                <input type="radio" name="paymentMethod" value="DEBIT_CARD" />
-                <div class="payment-option-label">Debit Card</div>
+              <label class="payment-option" data-method="CREDIT_CARD">
+                <div class="payment-option-header">
+                  <input type="radio" name="paymentMethod" value="CREDIT_CARD" />
+                </div>
+                <div>
+                  <div class="payment-option-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    Credit / Debit Card
+                  </div>
+                  <div class="payment-option-sub">Visa, Mastercard, RuPay</div>
+                </div>
               </label>
               <label class="payment-option" data-method="UPI">
-                <input type="radio" name="paymentMethod" value="UPI" />
-                <div class="payment-option-label">UPI</div>
+                <div class="payment-option-header">
+                  <input type="radio" name="paymentMethod" value="UPI" />
+                </div>
+                <div>
+                  <div class="payment-option-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    UPI Direct
+                  </div>
+                  <div class="payment-option-sub">Instant VPA Transfer</div>
+                </div>
+              </label>
+              <label class="payment-option" data-method="COD">
+                <div class="payment-option-header">
+                  <input type="radio" name="paymentMethod" value="COD" />
+                </div>
+                <div>
+                  <div class="payment-option-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+                    Cash on Delivery
+                  </div>
+                  <div class="payment-option-sub">Pay cash when delivered</div>
+                </div>
               </label>
             </div>
           </div>
@@ -180,12 +218,110 @@ placeOrderBtn.addEventListener("click", async () => {
     const res = await api.post("/orders", { shippingAddress, paymentMethod });
     currentOrder = res.data;
 
-    orderFormEl.classList.add("hidden");
-    paymentSectionEl.classList.remove("hidden");
-    showToast("Order placed successfully! Redirecting...", "success");
-    setTimeout(() => {
-      window.location.href = `/order-confirmation.html?id=${currentOrder.orderId || currentOrder.id || '1001'}`;
-    }, 600);
+    if (paymentMethod === "RAZORPAY") {
+      const orderAmountPaise = Math.max(100, Math.round((currentOrder.totalAmount || 500) * 100));
+
+      // Step 1: Call Backend to Create Razorpay Order
+      placeOrderBtn.textContent = "Creating Razorpay order...";
+      const orderCreateRes = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: orderAmountPaise,
+          currency: "INR",
+          receipt: `rcpt_${currentOrder.orderId || currentOrder.id || Date.now()}`,
+        }),
+      });
+
+      if (!orderCreateRes.ok) {
+        const errData = await orderCreateRes.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to create Razorpay order on backend.");
+      }
+
+      const rzpOrderData = await orderCreateRes.json();
+      const rzpKey = import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_TGTUEnN9TtOs0I";
+
+      // Step 2: Open Razorpay Checkout Modal
+      const options = {
+        key: rzpKey,
+        amount: rzpOrderData.amount,
+        currency: rzpOrderData.currency || "INR",
+        name: "ShopVibe Store",
+        description: `Order #${currentOrder.orderId || currentOrder.id || "1001"}`,
+        order_id: rzpOrderData.order_id,
+        handler: async function (response) {
+          // Step 3: Verify Payment Signature on Backend
+          try {
+            placeOrderBtn.textContent = "Verifying payment...";
+            const verifyRes = await fetch("/api/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+
+            const verifyData = await verifyRes.json();
+            if (verifyRes.ok && verifyData.success) {
+              await api.put(`/payments/${currentOrder.paymentId}/status?status=SUCCESS`);
+              showToast("Payment verified successfully! Redirecting...", "success");
+              setTimeout(() => {
+                window.location.href = `/order-confirmation.html?id=${currentOrder.orderId || currentOrder.id || "1001"}`;
+              }, 500);
+            } else {
+              throw new Error(verifyData.error || "Payment signature verification failed.");
+            }
+          } catch (verifyErr) {
+            msg.textContent = verifyErr.message || "Payment verification failed.";
+            msg.className = "error mt-2";
+            showToast(verifyErr.message || "Payment verification failed.", "error");
+            placeOrderBtn.disabled = false;
+            placeOrderBtn.innerHTML = originalBtnHtml;
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            showToast("Razorpay payment cancelled.", "info");
+            placeOrderBtn.disabled = false;
+            placeOrderBtn.innerHTML = originalBtnHtml;
+          },
+        },
+        theme: {
+          color: "#4f46e5",
+        },
+      };
+
+      if (typeof Razorpay !== "undefined") {
+        const rzp = new Razorpay(options);
+        rzp.on("payment.failed", function (failResponse) {
+          showToast(`Payment Failed: ${failResponse.error?.description || "Transaction failed"}`, "error");
+          placeOrderBtn.disabled = false;
+          placeOrderBtn.innerHTML = originalBtnHtml;
+        });
+        rzp.open();
+      } else {
+        throw new Error("Razorpay SDK script not loaded.");
+      }
+    } else {
+      placeOrderBtn.textContent = "Processing payment...";
+
+      try {
+        await api.put(`/payments/${currentOrder.paymentId}/status?status=SUCCESS`);
+        showToast("Payment successful!", "success");
+        setTimeout(() => {
+          window.location.href = `/order-confirmation.html?id=${currentOrder.orderId || currentOrder.id || '1001'}`;
+        }, 600);
+      } catch (payErr) {
+        const payText = payErr.response?.data?.message || payErr.message || "Payment failed.";
+        msg.textContent = payText;
+        msg.className = "error mt-2";
+        showToast(payText, "error");
+        placeOrderBtn.disabled = false;
+        placeOrderBtn.innerHTML = originalBtnHtml;
+      }
+    }
   } catch (err) {
     const text = err.response?.data?.message || err.message || "Failed to place order.";
     msg.textContent = text;
@@ -217,3 +353,5 @@ simulatePaymentBtn.addEventListener("click", async () => {
     simulatePaymentBtn.textContent = "Simulate Payment";
   }
 });
+
+renderFooter();

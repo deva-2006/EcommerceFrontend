@@ -98,13 +98,39 @@ export function prefetchProduct(id) {
   return Promise.all([p1, p2]);
 }
 
-export function warmUpLambdas() {
-  // Fire lightweight requests / health pings in background to warm up Lambdas
-  api.get("/health").catch(() => {});
-  api.get("/products/health").catch(() => {});
+// High priority: Warm up Products Lambda BEFORE login so products load instantly for customer
+export function warmUpProductsService() {
+  return api.get("/products/health").catch(() => {});
+}
+
+// Secondary priority: Warm up remaining microservices (inventory, cart, orders, API gateway)
+export function warmUpOtherServices() {
   api.get("/inventory/health").catch(() => {});
   api.get("/cart").catch(() => {});
   api.get("/orders").catch(() => {});
+  api.get("/health").catch(() => {});
+}
+
+export function warmUpLambdas() {
+  // First warm up products health, then trigger normal warm-up for remaining services
+  warmUpProductsService().then(() => {
+    warmUpOtherServices();
+  });
+}
+
+// Low-latency Keep-Alive Heartbeat (Pings every 4 mins to keep AWS Lambdas 100% warm)
+let keepAliveTimer = null;
+export function startLambdaKeepAlive() {
+  if (keepAliveTimer) return;
+  warmUpLambdas();
+  keepAliveTimer = setInterval(() => {
+    warmUpLambdas();
+  }, 240_000);
+}
+
+// Auto-start keep-alive when active in browser
+if (typeof window !== "undefined") {
+  startLambdaKeepAlive();
 }
 
 export default api;

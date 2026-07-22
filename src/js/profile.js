@@ -1,6 +1,7 @@
 import { requireAuth, getCachedUserAttributes } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 import api from "./api.js";
 
 const contentEl = document.getElementById("profileContent");
@@ -98,3 +99,4 @@ async function init() {
 }
 
 init();
+renderFooter();

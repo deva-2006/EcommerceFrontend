@@ -1,7 +1,17 @@
 import "./amplify-config.js";
-import { signUp, confirmSignUp, signIn, signOut, fetchAuthSession, fetchUserAttributes as _fetchUserAttributes, resendSignUpCode } from "aws-amplify/auth";
+import { signUp, confirmSignUp, signIn, signOut, fetchAuthSession, fetchUserAttributes as _fetchUserAttributes, resendSignUpCode, signInWithRedirect } from "aws-amplify/auth";
 
 export { _fetchUserAttributes as fetchUserAttributes };
+
+// ---- OAUTH / SOCIAL SIGN IN (Google, Facebook, Apple) ----
+export async function doSocialSignIn(provider = "Google") {
+  try {
+    await signInWithRedirect({ provider });
+  } catch (err) {
+    console.error("Social Sign In Error:", err);
+    return { success: false, error: err.message };
+  }
+}
 
 let _cachedAttrs = null;
 

@@ -1,6 +1,9 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import api, { getProductsCached } from "./api.js";
+import { isInWishlist, toggleWishlist } from "./wishlist-helper.js";
+import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 
 const contentEl = document.getElementById("productContent");
 const msg = document.getElementById("msg");
@@ -184,13 +187,42 @@ if (!productId) {
             <p id="addToCartMsg"></p>
           </div>
         </div>
-        <div class="mt-3" style="display:flex; gap:12px; align-items:center;">
+        <div class="mt-3" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
           <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
+          <button id="productWishlistBtn" class="btn btn-outline ${isInWishlist(productId) ? 'active' : ''}" style="${isInWishlist(productId) ? 'color:#ef4444; border-color:rgba(239,68,68,0.4);' : ''}" aria-label="Save to Wishlist">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="${isInWishlist(productId) ? '#ef4444' : 'none'}" stroke="${isInWishlist(productId) ? '#ef4444' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            ${isInWishlist(productId) ? 'Saved' : 'Wishlist'}
+          </button>
           <button id="shareBtn" class="btn btn-outline" aria-label="Share product link">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             Share
           </button>
         </div>`;
+
+      const wBtn = document.getElementById("productWishlistBtn");
+      if (wBtn) {
+        wBtn.addEventListener("click", () => {
+          const isSaved = toggleWishlist(productId);
+          const svg = wBtn.querySelector("svg");
+          if (isSaved) {
+            wBtn.style.color = "#ef4444";
+            wBtn.style.borderColor = "rgba(239,68,68,0.4)";
+            svg.setAttribute("fill", "#ef4444");
+            svg.setAttribute("stroke", "#ef4444");
+            wBtn.childNodes[2].textContent = " Saved";
+            showToast("Added to Wishlist! ❤️", "success");
+          } else {
+            wBtn.style.color = "";
+            wBtn.style.borderColor = "";
+            svg.setAttribute("fill", "none");
+            svg.setAttribute("stroke", "currentColor");
+            wBtn.childNodes[2].textContent = " Wishlist";
+            showToast("Removed from Wishlist", "info");
+          }
+        });
+      }
 
       document.getElementById("shareBtn")?.addEventListener("click", async () => {
         const shareData = { title: p.name, text: p.description, url: window.location.href };
@@ -253,3 +285,5 @@ if (!productId) {
     msg.textContent = "Failed to load product — check console.";
   }
 }
+
+renderFooter();

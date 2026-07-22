@@ -2,6 +2,10 @@ import { initTheme } from "./theme.js";
 initTheme();
 
 import { doSignUp } from "./auth.js";
+import { warmUpProductsService } from "./api.js";
+
+// Fire product service health warm-up immediately before login / registration
+warmUpProductsService();
 
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");

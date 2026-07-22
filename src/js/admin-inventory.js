@@ -2,6 +2,7 @@ import "./admin-common.js";
 import api from "./api.js";
 import { showToast } from "../components/toast.js";
 import { confirmModal } from "../components/modal.js";
+import { renderFooter } from "../components/footer.js";
 
 const listEl = document.getElementById("inventoryList");
 const searchInput = document.getElementById("searchInput");
@@ -243,3 +244,5 @@ document.getElementById("bulkRestockBtn")?.addEventListener("click", async () =>
     btn.textContent = "Restock All Low Stock (+20)";
   }
 });
+
+renderFooter();

@@ -1,6 +1,7 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar } from "../components/navbar.js";
 import api, { getProductsCached } from "./api.js";
+import { renderFooter } from "../components/footer.js";
 
 const contentEl = document.getElementById("cartContent");
 const msg = document.getElementById("msg");
@@ -294,3 +295,4 @@ async function loadCart() {
 }
 
 await Promise.all([requireAuth(), renderNavbar("navbar"), loadCart()]);
+renderFooter();

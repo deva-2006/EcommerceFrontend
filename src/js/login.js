@@ -2,6 +2,10 @@ import { initTheme, toggleTheme, getTheme } from "./theme.js";
 initTheme();
 
 import { doSignIn, doResendSignUp, isAdmin, fetchUserAttributes, doSignOut } from "./auth.js";
+import { warmUpProductsService, warmUpOtherServices } from "./api.js";
+
+// Fire product service health warm-up immediately before login
+warmUpProductsService();
 
 const themeBtn = document.getElementById("themeToggle");
 themeBtn.textContent = getTheme() === "dark" ? "Light mode" : "Dark mode";
@@ -138,6 +142,7 @@ document.getElementById("loginBtn").addEventListener("click", async () => {
 
   msg.textContent = "Login successful! Redirecting...";
   msg.className = "success";
+  warmUpOtherServices();
 
   setTimeout(() => {
     window.location.href = admin ? "/admin/dashboard.html" : "/home.html";

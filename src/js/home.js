@@ -3,6 +3,8 @@ import { renderNavbar, updateCartBadge } from "../components/navbar.js";
 import { getProductsCached, warmUpLambdas } from "./api.js";
 import { setupHoverPrefetch, prefetchRoutes } from "./prefetch.js";
 import { isInWishlist, toggleWishlist } from "./wishlist-helper.js";
+import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 import api from "./api.js";
 
 const contentEl = document.getElementById("homeContent");
@@ -127,8 +129,15 @@ function wireAllCards() {
       const isNowInWishlist = toggleWishlist(id);
       btn.classList.toggle("active", isNowInWishlist);
       const svg = btn.querySelector("svg");
-      if (isNowInWishlist) svg.setAttribute("fill", "currentColor");
-      else svg.setAttribute("fill", "none");
+      if (isNowInWishlist) {
+        svg.setAttribute("fill", "#ef4444");
+        svg.setAttribute("stroke", "#ef4444");
+        showToast("Added to Wishlist! ❤️", "success");
+      } else {
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        showToast("Removed from Wishlist", "info");
+      }
     });
   });
   setupHoverPrefetch();
@@ -201,10 +210,14 @@ function renderPage(products) {
       </div>
     </div>
 
-    <div class="section-header" id="products" data-reveal>
+    <div class="section-header" id="products" data-reveal style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
       <div>
         <h2 class="section-title">Featured Products</h2>
         <p class="section-subtitle">Handpicked just for you</p>
+      </div>
+      <div class="category-chips" id="wishlistCategoryChips">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="wishlist" style="color:#ef4444; font-weight:600;">❤️ Wishlist</button>
       </div>
     </div>
 
@@ -212,7 +225,40 @@ function renderPage(products) {
   `;
 
   wireAllCards();
+  wireWishlistFilter();
   initSlideshow(products);
+}
+
+function wireWishlistFilter() {
+  const chipsContainer = document.getElementById("wishlistCategoryChips");
+  if (!chipsContainer) return;
+
+  chipsContainer.querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      chipsContainer.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      const filter = btn.dataset.filter;
+      const listEl = document.getElementById("productList");
+
+      if (filter === "wishlist") {
+        const wishlistProducts = allProducts.filter((p) => isInWishlist(p.productId));
+        if (!wishlistProducts.length) {
+          listEl.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1; padding: 40px 20px;">
+              <div class="empty-state-icon" style="font-size: 36px; background: rgba(239,68,68,0.1); color: #ef4444;">❤️</div>
+              <h3 class="empty-state-title">Your Wishlist is empty</h3>
+              <p class="empty-state-desc">Tap the heart icon on any product to save it here for later!</p>
+            </div>`;
+          return;
+        }
+        listEl.innerHTML = renderProductGrid(wishlistProducts);
+        wireAllCards();
+      } else {
+        listEl.innerHTML = renderProductGrid(allProducts);
+        wireAllCards();
+      }
+    });
+  });
 }
 
 function filterProducts(query) {
@@ -342,4 +388,6 @@ window.addEventListener("scroll", () => {
 backToTopBtn.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
+
+renderFooter();
 

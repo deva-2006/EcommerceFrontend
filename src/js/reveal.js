@@ -10,7 +10,13 @@ const observer = new IntersectionObserver(
   { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
 );
 
-document.querySelectorAll("[data-reveal]").forEach((el) => observer.observe(el));
+function observeReveals() {
+  document.querySelectorAll("[data-reveal]:not(.revealed)").forEach((el) => observer.observe(el));
+}
+
+observeReveals();
+
+new MutationObserver(() => observeReveals()).observe(document.body, { childList: true, subtree: true });
 
 /* Track mouse for button glow effect */
 document.addEventListener("mousemove", (e) => {

@@ -1,6 +1,7 @@
 import "./admin-common.js";
 import api from "./api.js";
 import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 
 const STATUS_ORDER = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
 const STATUS_COLOR = {
@@ -297,3 +298,5 @@ document.getElementById("dateFilterSelect")?.addEventListener("change", () => {
   showToast("Filtering data...", "info");
   loadDashboard(true);
 });
+
+renderFooter();

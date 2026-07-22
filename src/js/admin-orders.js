@@ -1,6 +1,7 @@
 import "./admin-common.js";
 import api from "./api.js";
 import { showToast } from "../components/toast.js";
+import { renderFooter } from "../components/footer.js";
 
 const listEl = document.getElementById("ordersList");
 const msg = document.getElementById("msg");
@@ -158,15 +159,17 @@ function renderOrders(orders) {
 function filterOrders(query) {
   const q = query.toLowerCase().trim();
   if (!q) return allOrders;
-  return allOrders.filter(
-    (o) =>
-      (o.orderId || "").toLowerCase().includes(q) ||
-      (o.userId || "").toLowerCase().includes(q) ||
-      (o.status || "").toLowerCase().includes(q) ||
-      (o.items || []).some(
-        (item) => (item.productName || item.name || "").toLowerCase().includes(q)
-      )
-  );
+  return allOrders
+    .filter(
+      (o) =>
+        (o.orderId || "").toLowerCase().includes(q) ||
+        (o.userId || "").toLowerCase().includes(q) ||
+        (o.status || "").toLowerCase().includes(q) ||
+        (o.items || []).some(
+          (item) => (item.productName || item.name || "").toLowerCase().includes(q)
+        )
+    )
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
 searchInput?.addEventListener("input", () => {
@@ -195,6 +198,7 @@ async function loadOrders() {
     );
 
     allOrders = ordersWithPayments;
+    allOrders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     if (allOrders.length === 0) {
       listEl.innerHTML = `
@@ -251,3 +255,5 @@ document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
   link.remove();
   showToast("Orders exported to CSV!", "success");
 });
+
+renderFooter();
