@@ -85,19 +85,35 @@ if (isAdminRoute) {
           </a>
         </div>
         <nav class="nav-actions">
-          <a href="/home.html" class="btn btn-outline btn-sm">&larr; Back to Store</a>
+          <a href="/home.html" class="btn btn-outline btn-sm admin-desktop-only">&larr; Back to Store</a>
           <div class="nav-user">
-            <span class="nav-user-avatar" style="background:var(--purple); color:white;">${initial}</span>
-            <span class="nav-user-email">${email}</span>
+            <span class="nav-user-avatar" id="mobileProfileTrigger" style="background:var(--purple); color:white; cursor:pointer;" title="Account menu">${initial}</span>
+            <span class="nav-user-email admin-desktop-only">${email}</span>
           </div>
-          <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
-          <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm admin-desktop-only">Sign Out</button>
+          <button id="themeToggle" class="btn btn-ghost btn-sm admin-desktop-only" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
         </nav>
       </div>
     </header>
+
+    <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
+      <a href="/home.html" class="mobile-profile-dropdown-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Back to Store
+      </a>
+      <button id="mobileThemeBtn" class="mobile-profile-dropdown-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        Toggle Theme
+      </button>
+      <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item" style="color:var(--danger);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
     <div class="site-credit">Deva S</div>`;
   wireThemeToggle();
   wireLogout();
+  wireMobileProfile();
   return;
 }
 
@@ -171,19 +187,34 @@ container.innerHTML = `
     </nav>
     <div class="site-credit">Deva S</div>`;
 
-  document.getElementById("logoutBtn").addEventListener("click", async () => {
+  wireThemeToggle();
+  wireLogout();
+  wireMobileProfile();
+  wireGlobalSearch();
+  renderSubNav();
+  initMobileSearch();
+}
+
+function wireLogout() {
+  const handler = async () => {
     await doSignOut();
     window.location.href = "/login.html";
-  });
+  };
+  document.getElementById("logoutBtn")?.addEventListener("click", handler);
+  document.getElementById("mobileLogoutBtn")?.addEventListener("click", handler);
+}
 
-  const mobileLogoutBtn = document.getElementById("mobileLogoutBtn");
-  if (mobileLogoutBtn) {
-    mobileLogoutBtn.addEventListener("click", async () => {
-      await doSignOut();
-      window.location.href = "/login.html";
-    });
-  }
+function wireThemeToggle() {
+  const handler = () => {
+    const next = toggleTheme();
+    const btn = document.getElementById("themeToggle");
+    if (btn) btn.textContent = next === "dark" ? "Light" : "Dark";
+  };
+  document.getElementById("themeToggle")?.addEventListener("click", handler);
+  document.getElementById("mobileThemeBtn")?.addEventListener("click", handler);
+}
 
+function wireMobileProfile() {
   const profileTrigger = document.getElementById("mobileProfileTrigger");
   const profileDropdown = document.getElementById("mobileProfileDropdown");
   if (profileTrigger && profileDropdown) {
@@ -197,20 +228,6 @@ container.innerHTML = `
       }
     });
   }
-
-  wireThemeToggle();
-  wireGlobalSearch();
-  renderSubNav();
-  initMobileSearch();
-}
-
-function wireThemeToggle() {
-  const btn = document.getElementById("themeToggle");
-  if (!btn) return;
-  btn.addEventListener("click", () => {
-    const next = toggleTheme();
-    btn.textContent = next === "dark" ? "Light" : "Dark";
-  });
 }
 
 function debounce(fn, ms) {

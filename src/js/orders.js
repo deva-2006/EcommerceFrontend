@@ -95,18 +95,20 @@ function renderOrderCard(o) {
           </div>
         </div>
 
-        <div style="display: flex; gap: 8px;">
-          <button class="order-items-toggle btn btn-outline" style="flex: 1;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'" aria-label="View order items">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            View items
-          </button>
-          <div class="order-items-list" style="display:none; flex-basis: 100%;">
+        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+          <div style="display: flex; gap: 8px; width: 100%;">
+            <button class="order-items-toggle btn btn-outline" style="flex: 1;" onclick="const el = this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display = el.style.display === 'none' ? 'flex' : 'none';" aria-label="View order items">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              View items
+            </button>
+            <button class="btn btn-primary reorder-btn" style="flex: 1;" data-order-id="${o.orderId}" aria-label="Reorder these items">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              Reorder
+            </button>
+          </div>
+          <div class="order-items-list" style="display:none; width: 100%; margin-top: 4px;">
             ${(o.items || []).map((i) => renderOrderItem(i)).join("")}
           </div>
-          <button class="btn btn-primary reorder-btn" style="flex: 1;" data-order-id="${o.orderId}" aria-label="Reorder these items">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            Reorder
-          </button>
         </div>
       </div>
     </div>

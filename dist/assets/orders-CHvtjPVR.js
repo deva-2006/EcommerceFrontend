@@ -1,4 +1,4 @@
-import{a as u}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-effects-CAZEL-uF.js";import{r as p}from"./navbar-Bk8juZ2L.js";import{s as o}from"./toast-gioryfAq.js";import{a as l}from"./api-Blkh-E6M.js";import"./reveal-B9sycOXA.js";const s=document.getElementById("ordersContent");document.getElementById("msg");const m=`
+import{a as p}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-effects-CAZEL-uF.js";import{r as u}from"./navbar-CUOhotpl.js";import{s as o}from"./toast-gioryfAq.js";import{a as l}from"./api-Blkh-E6M.js";import"./reveal-B9sycOXA.js";const s=document.getElementById("ordersContent");document.getElementById("msg");const m=`
   <div class="skeleton-order-card">
     <div class="skeleton-order-card-header">
       <div class="skeleton skeleton-title" style="width:40%;"></div>
@@ -17,7 +17,7 @@ import{a as u}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-
     </div>
   </div>
   <div class="orders-list">${m.repeat(3)}</div>
-`;s.innerHTML=h;s.style.display="";let i=[],d=null;await u();await p("navbar");try{i=((await l.get("/orders")).data||[]).filter(Boolean),g(i)}catch{s.innerHTML='<div class="empty-state"><p class="error">Failed to load orders.</p></div>'}function y(e){return`
+`;s.innerHTML=h;s.style.display="";let d=[],i=null;await p();await u("navbar");try{d=((await l.get("/orders")).data||[]).filter(Boolean),g(d)}catch{s.innerHTML='<div class="empty-state"><p class="error">Failed to load orders.</p></div>'}function y(e){return`
     <div class="order-item-row" style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-light);">
       <div>
         <div style="font-weight:600; font-size: 14px;">${e.productName||e.productId}</div>
@@ -62,18 +62,20 @@ import{a as u}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-
           </div>
         </div>
 
-        <div style="display: flex; gap: 8px;">
-          <button class="order-items-toggle btn btn-outline" style="flex: 1;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'" aria-label="View order items">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            View items
-          </button>
-          <div class="order-items-list" style="display:none; flex-basis: 100%;">
+        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+          <div style="display: flex; gap: 8px; width: 100%;">
+            <button class="order-items-toggle btn btn-outline" style="flex: 1;" onclick="const el = this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display = el.style.display === 'none' ? 'flex' : 'none';" aria-label="View order items">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              View items
+            </button>
+            <button class="btn btn-primary reorder-btn" style="flex: 1;" data-order-id="${e.orderId}" aria-label="Reorder these items">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              Reorder
+            </button>
+          </div>
+          <div class="order-items-list" style="display:none; width: 100%; margin-top: 4px;">
             ${(e.items||[]).map(t=>y(t)).join("")}
           </div>
-          <button class="btn btn-primary reorder-btn" style="flex: 1;" data-order-id="${e.orderId}" aria-label="Reorder these items">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            Reorder
-          </button>
         </div>
       </div>
     </div>
@@ -100,7 +102,7 @@ import{a as u}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-
     </div>
     <input id="searchInput" class="form-input" placeholder="Search by order ID or status..." style="margin-bottom:16px;" aria-label="Search orders" />
     <div class="orders-list">${t}</div>
-  `,x(),v()}function x(){d=document.getElementById("searchInput"),d&&d.addEventListener("input",()=>{const e=b(d.value),t=s.querySelector(".orders-list");t&&(e.length===0?t.innerHTML=`
+  `,x(),v()}function x(){i=document.getElementById("searchInput"),i&&i.addEventListener("input",()=>{const e=f(i.value),t=s.querySelector(".orders-list");t&&(e.length===0?t.innerHTML=`
         <div class="empty-state">
           <p style="color:var(--text-muted);padding:20px 0;">No matching orders found.</p>
-        </div>`:(t.innerHTML=e.map(r=>c(r)).join(""),v()))})}function v(){document.querySelectorAll(".reorder-btn").forEach(e=>{e.addEventListener("click",async t=>{const r=t.currentTarget.dataset.orderId,n=i.find(a=>a.orderId===r);if(n){t.currentTarget.disabled=!0,t.currentTarget.textContent="Adding...";try{for(const a of n.items)await l.post("/cart",{productId:a.productId,quantity:a.quantity});o("Items added to cart!","success"),setTimeout(()=>{window.location.href="/cart.html"},500)}catch{o("Failed to reorder items","error"),t.currentTarget.disabled=!1,t.currentTarget.textContent="Reorder"}}})})}function b(e){const t=e.toLowerCase().trim();return t?i.filter(r=>(r.orderId||"").toLowerCase().includes(t)||(r.status||"").toLowerCase().includes(t)):i}
+        </div>`:(t.innerHTML=e.map(r=>c(r)).join(""),v()))})}function v(){document.querySelectorAll(".reorder-btn").forEach(e=>{e.addEventListener("click",async t=>{const r=t.currentTarget.dataset.orderId,n=d.find(a=>a.orderId===r);if(n){t.currentTarget.disabled=!0,t.currentTarget.textContent="Adding...";try{for(const a of n.items)await l.post("/cart",{productId:a.productId,quantity:a.quantity});o("Items added to cart!","success"),setTimeout(()=>{window.location.href="/cart.html"},500)}catch{o("Failed to reorder items","error"),t.currentTarget.disabled=!1,t.currentTarget.textContent="Reorder"}}})})}function f(e){const t=e.toLowerCase().trim();return t?d.filter(r=>(r.orderId||"").toLowerCase().includes(t)||(r.status||"").toLowerCase().includes(t)):d}

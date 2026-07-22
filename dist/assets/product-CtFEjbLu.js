@@ -1,4 +1,4 @@
-import{a as k}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-effects-CAZEL-uF.js";import{r as q}from"./navbar-Bk8juZ2L.js";import{a as l,g as $}from"./api-Blkh-E6M.js";import"./reveal-B9sycOXA.js";const i=document.getElementById("productContent"),g=document.getElementById("msg"),w=new URLSearchParams(window.location.search),c=w.get("id"),C=`
+import{a as k}from"./theme-Bc7WlIsj.js";/* empty css              */import"./bg-effects-CAZEL-uF.js";import{r as q}from"./navbar-CUOhotpl.js";import{a as l,g as $}from"./api-Blkh-E6M.js";import"./reveal-B9sycOXA.js";const i=document.getElementById("productContent"),g=document.getElementById("msg"),w=new URLSearchParams(window.location.search),c=w.get("id"),C=`
   <div class="skeleton-detail-layout">
     <div class="skeleton skeleton-detail-img"></div>
     <div class="skeleton-detail-info">
