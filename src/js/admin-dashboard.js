@@ -240,19 +240,8 @@ function renderLowStock(inventory, products) {
 }
 
 function renderTopProducts(orders, products) {
-  let container = document.getElementById("topProductsWrap");
-  if (!container) {
-    const panel = document.createElement("div");
-    panel.className = "panel";
-    panel.style.marginTop = "20px";
-    panel.innerHTML = `
-      <h3 class="panel-title" style="margin-bottom:16px;">Top Selling Products</h3>
-      <div id="topProductsWrap"></div>
-    `;
-    const rightCol = dashGrid.children[1];
-    if (rightCol) rightCol.appendChild(panel);
-    container = document.getElementById("topProductsWrap");
-  }
+  const container = document.getElementById("topProductsWrap");
+  if (!container) return;
 
   const sales = {};
   orders.forEach(o => {
@@ -299,8 +288,12 @@ document.getElementById("refreshBtn").addEventListener("click", async (e) => {
     main?.classList.remove("dash-loading");
     btn.disabled = false;
     btn.innerHTML = origHTML;
-    showToast("Dashboard refreshed.", "success");
   });
 });
 
 loadDashboard();
+
+document.getElementById("dateFilterSelect")?.addEventListener("change", () => {
+  showToast("Filtering data...", "info");
+  loadDashboard(true);
+});

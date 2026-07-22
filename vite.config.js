@@ -22,7 +22,9 @@ export default defineConfig({
         adminDashboard: resolve(__dirname, "src/admin/dashboard.html"),
         adminProducts: resolve(__dirname, "src/admin/products.html"),
         adminInventory: resolve(__dirname, "src/admin/inventory.html"),
-        adminOrders: resolve(__dirname, "src/admin/orders.html")
+        adminOrders: resolve(__dirname, "src/admin/orders.html"),
+        orderConfirmation: resolve(__dirname, "src/order-confirmation.html"),
+        notFound: resolve(__dirname, "src/404.html")
       }
     }
   }

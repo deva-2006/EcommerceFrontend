@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShopVibe — Admin Products</title>
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
-  <script type="module" crossorigin src="../assets/adminProducts-CcA03dNm.js"></script>
-  <link rel="modulepreload" crossorigin href="../assets/theme-fXopvvLg.js">
+  <script type="module" crossorigin src="../assets/adminProducts-hC-niViy.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/theme-Bc7WlIsj.js">
   <link rel="modulepreload" crossorigin href="../assets/bg-effects-CAZEL-uF.js">
-  <link rel="modulepreload" crossorigin href="../assets/api-BrmJk7Kx.js">
-  <link rel="modulepreload" crossorigin href="../assets/admin-common-Ba6FurEw.js">
-  <link rel="modulepreload" crossorigin href="../assets/toast-BW1tHAZE.js">
-  <link rel="stylesheet" crossorigin href="../assets/theme-BTtl6STD.css">
+  <link rel="modulepreload" crossorigin href="../assets/api-Blkh-E6M.js">
+  <link rel="modulepreload" crossorigin href="../assets/admin-common-BOwMNBwR.js">
+  <link rel="modulepreload" crossorigin href="../assets/modal-DiNd1GxW.js">
+  <link rel="modulepreload" crossorigin href="../assets/toast-gioryfAq.js">
+  <link rel="stylesheet" crossorigin href="../assets/style-DbwHh9Mc.css">
 </head>
-<body>
+<body class="admin-page">
   <div class="bg-particles">
     <div class="bg-particle"></div><div class="bg-particle"></div><div class="bg-particle"></div>
     <div class="bg-particle"></div><div class="bg-particle"></div><div class="bg-particle"></div>
@@ -104,9 +105,17 @@
         </div>
       </div>
 
-      <div class="section-header">
+      <div class="section-header" style="flex-wrap:wrap; gap:12px;">
         <h3 class="section-title">Existing Products</h3>
-        <input id="searchInput" class="form-input" placeholder="Search by name, category, or ID..." style="max-width:320px;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="searchInput" class="form-input" placeholder="Search by name, category..." style="max-width:220px;" aria-label="Search products" />
+          <select id="sortSelect" class="form-select" style="max-width:160px;" aria-label="Sort products">
+            <option value="default">Sort by: Default</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A to Z</option>
+          </select>
+        </div>
       </div>
 
       <div id="productList" class="admin-product-grid"></div>

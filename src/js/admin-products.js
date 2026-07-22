@@ -321,3 +321,30 @@ document.getElementById("createBtn").addEventListener("click", async (e) => {
 });
 
 loadProducts();
+
+const sortSelect = document.getElementById("sortSelect");
+
+function updateProductList() {
+  const query = (searchInput?.value || "").toLowerCase().trim();
+  const sortMode = sortSelect?.value || "default";
+
+  let filtered = allProducts.filter(
+    (p) =>
+      (p.name || "").toLowerCase().includes(query) ||
+      (p.category || "").toLowerCase().includes(query) ||
+      (p.productId || "").toLowerCase().includes(query)
+  );
+
+  if (sortMode === "price-asc") {
+    filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
+  } else if (sortMode === "price-desc") {
+    filtered.sort((a, b) => (b.price || 0) - (a.price || 0));
+  } else if (sortMode === "name-asc") {
+    filtered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  }
+
+  renderProducts(filtered);
+}
+
+searchInput?.addEventListener("input", updateProductList);
+sortSelect?.addEventListener("change", updateProductList);

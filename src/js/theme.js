@@ -35,10 +35,22 @@ function applyTimeTint() {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').then((registration) => {
-      console.log('ServiceWorker registration successful');
-    }).catch((err) => {
-      console.log('ServiceWorker registration failed: ', err);
-    });
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+// Page Transition Loader
+document.addEventListener("DOMContentLoaded", () => {
+  const loader = document.createElement("div");
+  loader.id = "pageTransitionLoader";
+  document.body.appendChild(loader);
+
+  document.querySelectorAll("a[href]").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const href = link.getAttribute("href");
+      if (href && !href.startsWith("#") && !href.startsWith("javascript:") && link.target !== "_blank") {
+        loader.classList.add("active");
+      }
+    });
+  });
+});

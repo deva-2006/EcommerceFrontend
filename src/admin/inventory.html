@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
 </head>
-<body>
+<body class="admin-page">
   <div class="bg-particles">
     <div class="bg-particle"></div><div class="bg-particle"></div><div class="bg-particle"></div>
     <div class="bg-particle"></div><div class="bg-particle"></div><div class="bg-particle"></div>
@@ -53,6 +53,12 @@
         <div>
           <h1 class="admin-page-title">Inventory</h1>
           <p class="admin-page-subtitle">Manage stock levels for all products</p>
+        </div>
+        <div>
+          <button id="bulkRestockBtn" class="btn btn-outline btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><polyline points="17 11 12 6 7 11"/><line x1="12" y1="18" x2="12" y2="6"/></svg>
+            Restock All Low Stock (+20)
+          </button>
         </div>
       </div>
 

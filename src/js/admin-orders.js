@@ -226,3 +226,28 @@ async function loadOrders() {
 }
 
 loadOrders();
+
+document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
+  if (!allOrders.length) {
+    showToast("No orders available to export.", "error");
+    return;
+  }
+  const headers = ["Order ID", "User ID", "Total Amount", "Status", "Created At"];
+  const rows = allOrders.map(o => [
+    `"${o.orderId || ''}"`,
+    `"${o.userId || ''}"`,
+    o.totalAmount || 0,
+    `"${o.status || ''}"`,
+    `"${new Date(o.createdAt).toISOString()}"`
+  ]);
+
+  const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", `shopvibe_orders_${new Date().toISOString().slice(0,10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  showToast("Orders exported to CSV!", "success");
+});

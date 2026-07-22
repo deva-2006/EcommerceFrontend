@@ -317,7 +317,29 @@ if (productsRes instanceof Error) {
   applySearchFromUrl();
 }
 
+let searchDebounceTimer = null;
 window.addEventListener("search", (e) => {
-  renderPage(filterProducts(e.detail));
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    renderPage(filterProducts(e.detail));
+  }, 250);
+});
+
+// Back to Top Button
+const backToTopBtn = document.createElement("button");
+backToTopBtn.className = "back-to-top";
+backToTopBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`;
+backToTopBtn.setAttribute("aria-label", "Back to top");
+document.body.appendChild(backToTopBtn);
+
+window.addEventListener("scroll", () => {
+  if (window.scrollY > 400) {
+    backToTopBtn.classList.add("visible");
+  } else {
+    backToTopBtn.classList.remove("visible");
+  }
+});
+backToTopBtn.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 

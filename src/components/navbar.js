@@ -72,6 +72,34 @@ try {
 
 const initial = email ? email.charAt(0).toUpperCase() : "?";
 const path = window.location.pathname;
+const isAdminRoute = path.includes("/admin/");
+
+if (isAdminRoute) {
+  container.innerHTML = `
+    <header class="header admin-header">
+      <div class="header-inner">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <a href="/admin/dashboard.html" class="nav-brand">
+            <span class="nav-brand-icon" style="background:var(--purple);">A</span>
+            ShopVibe Admin
+          </a>
+        </div>
+        <nav class="nav-actions">
+          <a href="/home.html" class="btn btn-outline btn-sm">&larr; Back to Store</a>
+          <div class="nav-user">
+            <span class="nav-user-avatar" style="background:var(--purple); color:white;">${initial}</span>
+            <span class="nav-user-email">${email}</span>
+          </div>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
+          <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
+        </nav>
+      </div>
+    </header>
+    <div class="site-credit">Deva S</div>`;
+  wireThemeToggle();
+  wireLogout();
+  return;
+}
 
 container.innerHTML = `
     <header class="header">
@@ -95,7 +123,7 @@ container.innerHTML = `
         </div>
 
         <nav class="nav-actions">
-          <a href="/cart.html" class="nav-cart-btn" title="Cart">
+          <a href="/cart.html" class="nav-cart-btn" title="Cart" aria-label="Cart">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
             <span class="nav-cart-badge" id="cartBadge" style="display:none;">0</span>
           </a>
@@ -104,7 +132,7 @@ container.innerHTML = `
             <span class="nav-user-email">${email}</span>
           </div>
           <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
-          <button id="themeToggle" class="btn btn-ghost btn-sm">${getTheme() === "dark" ? "Light" : "Dark"}</button>
+          <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
         </nav>
       </div>
     </header>

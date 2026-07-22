@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
 </head>
-<body>
+<body class="admin-page">
   <div class="bg-particles">
     <div class="bg-particle"></div><div class="bg-particle"></div><div class="bg-particle"></div>
     <div class="bg-particle"></div><div class="bg-particle"></div><div class="bg-particle"></div>
@@ -98,9 +98,17 @@
         </div>
       </div>
 
-      <div class="section-header">
+      <div class="section-header" style="flex-wrap:wrap; gap:12px;">
         <h3 class="section-title">Existing Products</h3>
-        <input id="searchInput" class="form-input" placeholder="Search by name, category, or ID..." style="max-width:320px;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="searchInput" class="form-input" placeholder="Search by name, category..." style="max-width:220px;" aria-label="Search products" />
+          <select id="sortSelect" class="form-select" style="max-width:160px;" aria-label="Sort products">
+            <option value="default">Sort by: Default</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A to Z</option>
+          </select>
+        </div>
       </div>
 
       <div id="productList" class="admin-product-grid"></div>

@@ -40,6 +40,19 @@ if (savedEmail) {
   if (rememberMe) rememberMe.checked = true;
 }
 
+const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
+if (forgotPasswordBtn) {
+  forgotPasswordBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    const email = emailInput.value.trim();
+    if (!email) {
+      alert("Please enter your email address first.");
+    } else {
+      alert(`Password reset instructions sent to ${email}`);
+    }
+  });
+}
+
 let mode = "customer";
 
 customerTab.addEventListener("click", () => {

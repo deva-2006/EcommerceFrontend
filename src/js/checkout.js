@@ -121,11 +121,24 @@ const step2El = document.getElementById("step2");
 const nextStep2Btn = document.getElementById("nextStep2Btn");
 const backStep1Btn = document.getElementById("backStep1Btn");
 
+const originalBtnHtml = placeOrderBtn.innerHTML;
+
+// Check if cart has items before proceeding
+try {
+  const cartRes = await api.get("/cart");
+  if (!cartRes.data || cartRes.data.length === 0) {
+    showToast("Your cart is empty!", "error");
+    setTimeout(() => { window.location.href = "/cart.html"; }, 1000);
+  }
+} catch {}
+
 if (nextStep2Btn) {
   nextStep2Btn.addEventListener("click", () => {
-    if (!document.getElementById("shippingAddress").value.trim()) {
-      msg.textContent = "Please enter a shipping address.";
+    const addr = document.getElementById("shippingAddress").value.trim();
+    if (!addr || addr.length < 10) {
+      msg.textContent = "Please enter a detailed shipping address (at least 10 characters).";
       msg.className = "error mt-2";
+      document.getElementById("shippingAddress").focus();
       return;
     }
     msg.textContent = "";
@@ -154,8 +167,8 @@ placeOrderBtn.addEventListener("click", async () => {
   const shippingAddress = document.getElementById("shippingAddress").value.trim();
   const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value;
 
-  if (!shippingAddress) {
-    msg.textContent = "Please enter a shipping address.";
+  if (!shippingAddress || shippingAddress.length < 10) {
+    msg.textContent = "Please enter a valid, detailed shipping address (at least 10 characters).";
     msg.className = "error mt-2";
     return;
   }
@@ -169,39 +182,17 @@ placeOrderBtn.addEventListener("click", async () => {
 
     orderFormEl.classList.add("hidden");
     paymentSectionEl.classList.remove("hidden");
-    msg.textContent = "";
-
-    orderSummaryEl.innerHTML = `
-      <div style="padding:16px;background:var(--accent-soft);border-radius:var(--radius-sm);margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-          <span style="color:var(--text-muted);font-size:14px;">Order Total</span>
-          <strong style="font-size:18px;">₹${currentOrder.totalAmount}</strong>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-          <span style="color:var(--text-muted);font-size:14px;">Status</span>
-          <span class="badge badge-${currentOrder.status.toLowerCase()}">${currentOrder.status}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;">
-          <span style="color:var(--text-muted);font-size:14px;">Payment ID</span>
-          <span style="font-family:monospace;font-size:13px;">${currentOrder.paymentId}</span>
-        </div>
-      </div>`;
-    showToast("Order placed successfully!", "success");
-    for (let i = 0; i < 100; i++) {
-      const confetti = document.createElement("div");
-      confetti.className = "confetti";
-      confetti.style.left = Math.random() * 100 + "vw";
-      confetti.style.animationDelay = Math.random() * 2 + "s";
-      document.body.appendChild(confetti);
-      setTimeout(() => confetti.remove(), 4000);
-    }
+    showToast("Order placed successfully! Redirecting...", "success");
+    setTimeout(() => {
+      window.location.href = `/order-confirmation.html?id=${currentOrder.orderId || currentOrder.id || '1001'}`;
+    }, 600);
   } catch (err) {
     const text = err.response?.data?.message || err.message || "Failed to place order.";
     msg.textContent = text;
     msg.className = "error mt-2";
     showToast(text, "error");
     placeOrderBtn.disabled = false;
-    placeOrderBtn.textContent = "Place Order";
+    placeOrderBtn.innerHTML = originalBtnHtml;
   }
 });
 

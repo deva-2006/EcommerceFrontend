@@ -7,6 +7,38 @@ const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const msg = document.getElementById("msg");
 
+const strengthContainer = document.getElementById("strengthContainer");
+const strengthBar = document.getElementById("strengthBar");
+const strengthText = document.getElementById("strengthText");
+
+passwordInput?.addEventListener("input", () => {
+  const val = passwordInput.value;
+  if (!val) {
+    strengthContainer.style.display = "none";
+    return;
+  }
+  strengthContainer.style.display = "block";
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+
+  if (score <= 1) {
+    strengthBar.className = "password-strength-bar strength-weak";
+    strengthText.textContent = "Weak password";
+    strengthText.style.color = "var(--danger)";
+  } else if (score <= 3) {
+    strengthBar.className = "password-strength-bar strength-med";
+    strengthText.textContent = "Medium password";
+    strengthText.style.color = "var(--warning)";
+  } else {
+    strengthBar.className = "password-strength-bar strength-strong";
+    strengthText.textContent = "Strong password ✓";
+    strengthText.style.color = "var(--success)";
+  }
+});
+
 document.getElementById("signupBtn").addEventListener("click", async () => {
   msg.textContent = "";
   const email = emailInput.value.trim();

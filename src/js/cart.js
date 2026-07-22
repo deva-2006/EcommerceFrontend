@@ -123,10 +123,11 @@ function renderCart(items) {
       <span>Shipping</span>
       <span class="cart-summary-free">Free</span>
     </div>
-    <div class="cart-summary-row" style="color: #10b981; font-weight: 500;">
-      <span>Savings</span>
-      <span>You're saving ₹500</span>
-    </div>
+    ${grandTotal > 1000 ? `
+    <div class="cart-summary-row" style="color: var(--success); font-weight: 500;">
+      <span>Savings (10% Off)</span>
+      <span>-₹${Math.round(grandTotal * 0.10).toLocaleString("en-IN")}</span>
+    </div>` : ''}
     <div class="cart-summary-divider"></div>
     <div class="cart-summary-row total">
       <span>Total</span>

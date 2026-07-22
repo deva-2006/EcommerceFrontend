@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShopVibe — Sign Up</title>
   <script>document.documentElement.setAttribute("data-theme", localStorage.getItem("theme-preference") || "light");</script>
-  <script type="module" crossorigin src="./assets/signup-Bh9ulAWf.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/theme-fXopvvLg.js">
+  <script type="module" crossorigin src="./assets/signup-CWoD_O45.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/theme-Bc7WlIsj.js">
   <link rel="modulepreload" crossorigin href="./assets/bg-effects-CAZEL-uF.js">
-  <link rel="stylesheet" crossorigin href="./assets/theme-BTtl6STD.css">
+  <link rel="stylesheet" crossorigin href="./assets/style-DbwHh9Mc.css">
 </head>
 <body class="no-header">
   <div class="auth-page">
@@ -27,6 +27,12 @@
       <div class="form-group">
         <label class="form-label" for="password">Password</label>
         <input type="password" id="password" class="form-input" placeholder="Min 8 chars, include Aa1!" autocomplete="new-password" />
+        <div class="password-strength-container" id="strengthContainer" style="display:none;">
+          <div class="password-strength-bg">
+            <div class="password-strength-bar" id="strengthBar"></div>
+          </div>
+          <span id="strengthText" style="font-size:12px; color:var(--text-muted); margin-top:2px; display:block;"></span>
+        </div>
         <p class="form-hint">Must contain uppercase, lowercase, number, and special character</p>
       </div>
 

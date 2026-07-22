@@ -24,6 +24,12 @@
       <div class="form-group">
         <label class="form-label" for="password">Password</label>
         <input type="password" id="password" class="form-input" placeholder="Min 8 chars, include Aa1!" autocomplete="new-password" />
+        <div class="password-strength-container" id="strengthContainer" style="display:none;">
+          <div class="password-strength-bg">
+            <div class="password-strength-bar" id="strengthBar"></div>
+          </div>
+          <span id="strengthText" style="font-size:12px; color:var(--text-muted); margin-top:2px; display:block;"></span>
+        </div>
         <p class="form-hint">Must contain uppercase, lowercase, number, and special character</p>
       </div>
 

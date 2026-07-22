@@ -1,6 +1,7 @@
 import "./admin-common.js";
 import api from "./api.js";
 import { showToast } from "../components/toast.js";
+import { confirmModal } from "../components/modal.js";
 
 const listEl = document.getElementById("inventoryList");
 const searchInput = document.getElementById("searchInput");
@@ -153,7 +154,8 @@ function renderProducts(items) {
     btn.addEventListener("click", async (e) => {
       const card = e.target.closest(".admin-item-card");
       const id = card.dataset.id;
-      if (!confirm("Delete this inventory record?")) return;
+      const ok = await confirmModal("Delete inventory record?", "This action cannot be undone.");
+      if (!ok) return;
       try {
         await api.delete(`/inventory/${id}`);
         showToast("Record deleted.", "success");
@@ -214,3 +216,30 @@ async function loadData() {
 }
 
 loadData();
+
+document.getElementById("bulkRestockBtn")?.addEventListener("click", async () => {
+  const lowItems = allItems.filter(i => i.quantity <= 20);
+  if (!lowItems.length) {
+    showToast("All products have healthy stock levels (>20)!", "info");
+    return;
+  }
+  const btn = document.getElementById("bulkRestockBtn");
+  btn.disabled = true;
+  btn.textContent = "Restocking...";
+  try {
+    for (const item of lowItems) {
+      if (item.hasInventory) {
+        await api.put(`/inventory/${item.productId}/add-stock?quantity=20`);
+      } else {
+        await api.post("/inventory", { productId: item.productId, quantity: 20 });
+      }
+    }
+    showToast(`Restocked ${lowItems.length} products with +20 units!`, "success");
+    await loadData();
+  } catch (err) {
+    showToast("Bulk restock partially failed.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Restock All Low Stock (+20)";
+  }
+});

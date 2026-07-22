@@ -184,9 +184,23 @@ if (!productId) {
             <p id="addToCartMsg"></p>
           </div>
         </div>
-        <div class="mt-3">
+        <div class="mt-3" style="display:flex; gap:12px; align-items:center;">
           <a href="/home.html" class="btn btn-ghost">&larr; Back to products</a>
+          <button id="shareBtn" class="btn btn-outline" aria-label="Share product link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            Share
+          </button>
         </div>`;
+
+      document.getElementById("shareBtn")?.addEventListener("click", async () => {
+        const shareData = { title: p.name, text: p.description, url: window.location.href };
+        if (navigator.share) {
+          try { await navigator.share(shareData); } catch {}
+        } else {
+          await navigator.clipboard.writeText(window.location.href);
+          showToast("Product link copied to clipboard!", "success");
+        }
+      });
 
       if (inStock && !inCart) {
         const addBtn = document.getElementById("addToCartBtn");

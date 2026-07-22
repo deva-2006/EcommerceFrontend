@@ -36,7 +36,7 @@
   --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
   --shadow-xl: 0 20px 40px -8px rgba(0, 0, 0, 0.1), 0 12px 16px -6px rgba(0, 0, 0, 0.04);
   --shadow-2xl: 0 25px 60px -12px rgba(0, 0, 0, 0.15);
-  --shadow-accent: 0 4px 14px -3px rgba(13, 148, 136, 0.3);
+  --shadow-accent: 0 4px 14px -3px rgba(79, 70, 229, 0.3);
   --subnav-height: 44px;
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -1926,9 +1926,9 @@ p { line-height: 1.6; color: var(--text-secondary); }
 
 .admin-form-grid .form-group.full { grid-column: 1 / -1; }
 
-@media (min-width: 769px) {
-  .admin-layout { grid-template-columns: 240px 1fr; }
-  body.admin-page { padding-top: var(--header-height); }
+body.admin-page,
+body:has(.admin-layout) { 
+  padding-top: var(--header-height) !important; 
 }
 
 .admin-sidebar-backdrop { display: none; }
@@ -3517,3 +3517,71 @@ p { line-height: 1.6; color: var(--text-secondary); }
 .stock-healthy { background: var(--success); }
 .stock-low { background: var(--warning); }
 .stock-critical { background: var(--danger); }
+
+/* Swipe to delete animation */
+.swipe-delete { animation: swipeOut 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@keyframes swipeOut {
+  to { transform: translateX(-100%); opacity: 0; max-height: 0; padding: 0; margin: 0; border: 0; }
+}
+
+/* Back to Top Floating Button */
+.back-to-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--transition-slow);
+  z-index: 999;
+}
+.back-to-top.visible { opacity: 1; visibility: visible; }
+.back-to-top:hover { transform: translateY(-3px); box-shadow: var(--shadow-xl); }
+
+/* Toast dismiss button */
+.toast-close {
+  margin-left: 12px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.toast-close:hover { opacity: 1; }
+
+/* Password Strength Bar */
+.password-strength-container { margin-top: 6px; }
+.password-strength-bg { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.password-strength-bar { height: 100%; transition: width 0.3s ease, background 0.3s ease; }
+
+/* Page Transition Loading Indicator */
+#pageTransitionLoader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--accent);
+  z-index: 10000;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+#pageTransitionLoader.active {
+  transform: scaleX(0.7);
+}
+#pageTransitionLoader.done {
+  transform: scaleX(1);
+}
+
