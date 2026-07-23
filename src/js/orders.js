@@ -15,9 +15,28 @@ const skOrder = `
       <div class="skeleton skeleton-badge"></div>
     </div>
     <div class="skeleton-order-card-body">
-      <div class="skeleton skeleton-row"></div>
-      <div class="skeleton skeleton-row"></div>
-      <div class="skeleton skeleton-btn"></div>
+      <div class="skeleton-order-amounts">
+        <div>
+          <div class="skeleton skeleton-label" style="width:80px;height:10px;margin-bottom:6px;"></div>
+          <div class="skeleton skeleton-title" style="width:100px;height:20px;"></div>
+        </div>
+        <div style="text-align:right;">
+          <div class="skeleton skeleton-label" style="width:40px;height:10px;margin-bottom:6px;"></div>
+          <div class="skeleton skeleton-title" style="width:60px;height:18px;"></div>
+        </div>
+      </div>
+      <div class="skeleton-order-timeline">
+        <div class="skeleton skeleton-timeline-dot"></div>
+        <div class="skeleton skeleton-timeline-line"></div>
+        <div class="skeleton skeleton-timeline-dot"></div>
+        <div class="skeleton skeleton-timeline-line"></div>
+        <div class="skeleton skeleton-timeline-dot"></div>
+      </div>
+      <div class="skeleton-order-actions">
+        <div class="skeleton skeleton-action-btn"></div>
+        <div class="skeleton skeleton-action-btn"></div>
+        <div class="skeleton skeleton-action-btn"></div>
+      </div>
     </div>
   </div>`;
 const skOrders = `
@@ -27,6 +46,7 @@ const skOrders = `
       <p class="section-subtitle">Track and manage your orders</p>
     </div>
   </div>
+  <div class="skeleton skeleton-search-input" style="margin-bottom:16px;"></div>
   <div class="orders-list">${skOrder.repeat(3)}</div>
 `;
 

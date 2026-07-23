@@ -2402,8 +2402,62 @@ body:has(.admin-layout) {
 }
 .skeleton-order-list { display: flex; flex-direction: column; gap: 14px; }
 .skeleton-order-card {
-  height: 110px;
   border-radius: var(--radius-lg);
+  padding: 20px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+}
+.skeleton-order-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+.skeleton-order-card-header .skeleton-title { height: 18px; }
+.skeleton-order-card-body { display: flex; flex-direction: column; gap: 16px; }
+.skeleton-order-card-body .skeleton-row { height: 16px; width: 80%; margin: 0; }
+.skeleton-order-card-body .skeleton-row:nth-child(2) { width: 50%; }
+.skeleton-order-card-body .skeleton-btn { height: 36px; width: 120px; border-radius: var(--radius-full); }
+.skeleton-order-amounts {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.skeleton-order-timeline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-light);
+}
+.skeleton-timeline-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.skeleton-timeline-line {
+  flex: 1;
+  height: 3px;
+  margin: 0 8px;
+  border-radius: 99px;
+}
+.skeleton-order-actions {
+  display: flex;
+  gap: 10px;
+}
+.skeleton-action-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: var(--radius-sm);
+}
+.skeleton-search-input {
+  height: 44px;
+  width: 100%;
+  border-radius: var(--radius-sm);
 }
 .skeleton-profile-avatar {
   width: 80px;
@@ -3762,7 +3816,10 @@ body:has(.admin-layout) {
 
 /* Admin search input full width on mobile */
 @media (max-width: 640px) {
-  .admin-content .form-input[placeholder*="Search"] { max-width: 100% !important; width: 100%; }
+  .admin-content .form-input[placeholder*="Search"] { max-width: 100% !important; width: 100%; min-width: 0; }
+  .section-header > div:last-child { width: 100%; }
+  .section-header > div:last-child > #searchInput { flex: 1 1 0; min-width: 0; }
+  .section-header > div:last-child > .form-select { flex: 0 0 auto; }
 }
 
 /* ============================================================

@@ -140,6 +140,8 @@ document.getElementById("loginBtn").addEventListener("click", async () => {
     localStorage.removeItem("shopvibe_remembered_email");
   }
 
+  localStorage.setItem("userEmail", email);
+
   msg.textContent = "Login successful! Redirecting...";
   msg.className = "success";
   warmUpOtherServices();

@@ -4,38 +4,51 @@ import api, { getProductsCached } from "../js/api.js";
 
 initTheme();
 
+function getCachedEmail() {
+  return localStorage.getItem("userEmail") || localStorage.getItem("shopvibe_remembered_email") || "";
+}
+
+function cacheEmail(email) {
+  if (!email) return;
+  try { localStorage.setItem("userEmail", email); } catch {}
+}
+
 export async function renderNavbar(containerId) {
   const container = document.getElementById(containerId);
-  const token = await getAccessToken();
+  if (!container) return;
 
-  if (!token) {
+  const path = window.location.pathname;
+  const isUnauthPage = path === "/login.html" || path === "/signup.html" || path === "/confirm.html";
+  const isAdminRoute = path.includes("/admin/");
+
+  const cachedEmail = getCachedEmail();
+  const cachedInitial = cachedEmail ? cachedEmail.charAt(0).toUpperCase() : "?";
+
+  const logoSvg = `
+    <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="9" fill="url(#svNavGrad)"/>
+      <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs>
+        <linearGradient id="svNavGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#4f46e5"/><stop offset="0.5" stop-color="#7c3aed"/><stop offset="1" stop-color="#e11d48"/>
+        </linearGradient>
+      </defs>
+    </svg>`;
+
+  if (isUnauthPage) {
     container.innerHTML = `
       <header class="header">
         <div class="header-inner">
           <a href="/home.html" class="nav-brand">
-            <span class="nav-brand-logo-badge">
-              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="32" height="32" rx="9" fill="url(#svNavGrad1)"/>
-                <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                <defs>
-                  <linearGradient id="svNavGrad1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#4f46e5"/>
-                    <stop offset="0.5" stop-color="#7c3aed"/>
-                    <stop offset="1" stop-color="#e11d48"/>
-                  </linearGradient>
-                </defs>
-              </svg>
-            </span>
+            <span class="nav-brand-logo-badge">${logoSvg}</span>
             ShopVibe
           </a>
-
           <div class="nav-search-wrapper">
             <div class="product-autocomplete">
               <input class="nav-search" id="navSearchInput" placeholder="Search products..." autocomplete="off" />
               <div class="autocomplete-dropdown" id="searchAutocomplete"></div>
             </div>
           </div>
-
           <nav class="nav-actions">
             <a href="/cart.html" class="nav-cart-btn" title="Cart" aria-label="Cart">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
@@ -47,14 +60,12 @@ export async function renderNavbar(containerId) {
           </nav>
         </div>
       </header>
-
       <div class="mobile-search-area">
         <div class="product-autocomplete">
           <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
           <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
         </div>
       </div>
-
       <nav class="mobile-bottom-nav">
         <a href="/home.html" class="mobile-bottom-nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -70,165 +81,130 @@ export async function renderNavbar(containerId) {
         </a>
       </nav>
       <div class="site-credit">Deva S</div>`;
-  wireThemeToggle();
-  wireGlobalSearch();
-  renderSubNav();
-  initMobileSearch();
+    wireThemeToggle();
+    wireGlobalSearch();
+    renderSubNav();
+    initMobileSearch();
+    return;
+  }
 
-  return;
-}
-
-let email = "";
-try {
-  const attrs = await getCachedUserAttributes();
-  email = attrs.email || "";
-} catch (err) {
-  console.error("Could not fetch user attributes:", err);
-}
-
-const initial = email ? email.charAt(0).toUpperCase() : "?";
-const path = window.location.pathname;
-const isAdminRoute = path.includes("/admin/");
-
-if (isAdminRoute) {
-  container.innerHTML = `
-    <header class="header admin-header">
-      <div class="header-inner">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <a href="/admin/dashboard.html" class="nav-brand">
-            <span class="nav-brand-logo-badge">
-              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="32" height="32" rx="9" fill="url(#svNavGrad2)"/>
-                <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                <defs>
-                  <linearGradient id="svNavGrad2" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#4f46e5"/>
-                    <stop offset="0.5" stop-color="#7c3aed"/>
-                    <stop offset="1" stop-color="#e11d48"/>
-                  </linearGradient>
-                </defs>
-              </svg>
-            </span>
-            ShopVibe Admin
-          </a>
-        </div>
-        <nav class="nav-actions">
-          <a href="/home.html" class="btn btn-outline btn-sm admin-desktop-only">&larr; Back to Store</a>
-          <div class="nav-user">
-            <span class="nav-user-avatar" id="mobileProfileTrigger" style="background:var(--purple); color:white; cursor:pointer;" title="Account menu">${initial}</span>
-            <span class="nav-user-email admin-desktop-only">${email}</span>
+  if (isAdminRoute) {
+    container.innerHTML = `
+      <header class="header admin-header">
+        <div class="header-inner">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <a href="/admin/dashboard.html" class="nav-brand">
+              <span class="nav-brand-logo-badge">${logoSvg}</span>
+              ShopVibe Admin
+            </a>
           </div>
-          <button id="logoutBtn" class="btn btn-ghost btn-sm admin-desktop-only">Sign Out</button>
-          <button id="themeToggle" class="btn btn-ghost btn-sm admin-desktop-only" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
-        </nav>
-      </div>
-    </header>
-
-    <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
-      <a href="/home.html" class="mobile-profile-dropdown-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        Back to Store
-      </a>
-      <button id="mobileThemeBtn" class="mobile-profile-dropdown-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        Toggle Theme
-      </button>
-      <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item" style="color:var(--danger);">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        Sign Out
-      </button>
-    </div>
-    <div class="site-credit">Deva S</div>`;
-  wireThemeToggle();
-  wireLogout();
-  wireMobileProfile();
-  return;
-}
-
-container.innerHTML = `
-    <header class="header">
-      <div class="header-inner">
-        <a href="/home.html" class="nav-brand">
-          <span class="nav-brand-logo-badge">
-            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect width="32" height="32" rx="9" fill="url(#svNavGrad3)"/>
-              <path d="M21 11.5C21 9.567 19.433 8 17.5 8H13.5C11.567 8 10 9.567 10 11.5C10 13.433 11.567 15 13.5 15H18.5C20.433 15 22 16.567 22 18.5C22 20.433 20.433 22 18.5 22H14.5C12.567 22 11 20.433 11 18.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-              <defs>
-                <linearGradient id="svNavGrad3" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#4f46e5"/>
-                  <stop offset="0.5" stop-color="#7c3aed"/>
-                  <stop offset="1" stop-color="#e11d48"/>
-                </linearGradient>
-              </defs>
-            </svg>
-          </span>
-          ShopVibe
+          <nav class="nav-actions">
+            <a href="/home.html" class="btn btn-outline btn-sm admin-desktop-only">&larr; Back to Store</a>
+            <div class="nav-user">
+              <span class="nav-user-avatar" id="mobileProfileTrigger" style="background:var(--purple); color:white; cursor:pointer;" title="Account menu">${cachedInitial}</span>
+              <span class="nav-user-email admin-desktop-only" id="navUserEmail">${cachedEmail}</span>
+            </div>
+            <button id="logoutBtn" class="btn btn-ghost btn-sm admin-desktop-only">Sign Out</button>
+            <button id="themeToggle" class="btn btn-ghost btn-sm admin-desktop-only" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
+          </nav>
+        </div>
+      </header>
+      <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
+        <a href="/home.html" class="mobile-profile-dropdown-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Back to Store
         </a>
+        <button id="mobileThemeBtn" class="mobile-profile-dropdown-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          Toggle Theme
+        </button>
+        <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item" style="color:var(--danger);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </button>
+      </div>
+      <div class="site-credit">Deva S</div>`;
+    wireThemeToggle();
+    wireLogout();
+    wireMobileProfile();
+    const token = await getAccessToken();
+    if (!token) return;
+    let email = "";
+    try { const a = await getCachedUserAttributes(); email = a.email || ""; } catch {}
+    const initial = email ? email.charAt(0).toUpperCase() : "?";
+    const avatar = container.querySelector("#mobileProfileTrigger");
+    if (avatar) avatar.textContent = initial;
+    const emailEl = container.querySelector("#navUserEmail");
+    if (emailEl) emailEl.textContent = email;
+    return;
+  }
 
-        <ul class="nav-links">
-          <li><a href="/home.html" ${path === "/home.html" ? 'class="active"' : ""}>Home</a></li>
-          <li><a href="/orders.html" ${path === "/orders.html" ? 'class="active"' : ""}>Orders</a></li>
-          <li><a href="/profile.html" ${path === "/profile.html" ? 'class="active"' : ""}>Profile</a></li>
-        </ul>
-
-        <div class="nav-search-wrapper">
-          <div class="product-autocomplete">
-            <input class="nav-search" id="navSearchInput" placeholder="Search products..." autocomplete="off" />
-            <div class="autocomplete-dropdown" id="searchAutocomplete"></div>
-          </div>
-        </div>
-
-        <nav class="nav-actions">
-          <a href="/cart.html" class="nav-cart-btn" title="Cart" aria-label="Cart">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-            <span class="nav-cart-badge" id="cartBadge" style="display:inline-flex;">0</span>
+  container.innerHTML = `
+      <header class="header">
+        <div class="header-inner">
+          <a href="/home.html" class="nav-brand">
+            <span class="nav-brand-logo-badge">${logoSvg}</span>
+            ShopVibe
           </a>
-          <div class="nav-user">
-            <span class="nav-user-avatar" id="mobileProfileTrigger">${initial}</span>
-            <span class="nav-user-email">${email}</span>
+          <ul class="nav-links">
+            <li><a href="/home.html" ${path === "/home.html" ? 'class="active"' : ""}>Home</a></li>
+            <li><a href="/orders.html" ${path === "/orders.html" ? 'class="active"' : ""}>Orders</a></li>
+            <li><a href="/profile.html" ${path === "/profile.html" ? 'class="active"' : ""}>Profile</a></li>
+          </ul>
+          <div class="nav-search-wrapper">
+            <div class="product-autocomplete">
+              <input class="nav-search" id="navSearchInput" placeholder="Search products..." autocomplete="off" />
+              <div class="autocomplete-dropdown" id="searchAutocomplete"></div>
+            </div>
           </div>
-          <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
-          <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
-        </nav>
-      </div>
-    </header>
-
-    <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
-      <a href="/profile.html" class="mobile-profile-dropdown-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        Profile
-      </a>
-      <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        Sign Out
-      </button>
-    </div>
-
-    <div class="mobile-search-area">
-      <div class="product-autocomplete">
-        <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
-        <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
-      </div>
-    </div>
-
-    <nav class="mobile-bottom-nav">
-      <a href="/home.html" class="mobile-bottom-nav-item${path === "/home.html" ? " active" : ""}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>Home</span>
-      </a>
-      <a href="/orders.html" class="mobile-bottom-nav-item${path === "/orders.html" ? " active" : ""}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        <span>Orders</span>
-      </a>
-      <a href="/cart.html" class="mobile-bottom-nav-item${path === "/cart.html" ? " active" : ""}">
-        <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-          <span class="nav-cart-badge" id="mobileCartBadge" style="display:inline-flex;">0</span>
+          <nav class="nav-actions">
+            <a href="/cart.html" class="nav-cart-btn" title="Cart" aria-label="Cart">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span class="nav-cart-badge" id="cartBadge" style="display:inline-flex;">0</span>
+            </a>
+            <div class="nav-user">
+              <span class="nav-user-avatar" id="mobileProfileTrigger">${cachedInitial}</span>
+              <span class="nav-user-email" id="navUserEmail">${cachedEmail}</span>
+            </div>
+            <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
+            <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
+          </nav>
         </div>
-        <span>Cart</span>
-      </a>
-    </nav>
-    <div class="site-credit">Deva S</div>`;
+      </header>
+      <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
+        <a href="/profile.html" class="mobile-profile-dropdown-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </a>
+        <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </button>
+      </div>
+      <div class="mobile-search-area">
+        <div class="product-autocomplete">
+          <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
+          <div class="autocomplete-dropdown" id="mobileSearchAutocomplete"></div>
+        </div>
+      </div>
+      <nav class="mobile-bottom-nav">
+        <a href="/home.html" class="mobile-bottom-nav-item${path === "/home.html" ? " active" : ""}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </a>
+        <a href="/orders.html" class="mobile-bottom-nav-item${path === "/orders.html" ? " active" : ""}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Orders</span>
+        </a>
+        <a href="/cart.html" class="mobile-bottom-nav-item${path === "/cart.html" ? " active" : ""}">
+          <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span class="nav-cart-badge" id="mobileCartBadge" style="display:inline-flex;">0</span>
+          </div>
+          <span>Cart</span>
+        </a>
+      </nav>
+      <div class="site-credit">Deva S</div>`;
 
   wireThemeToggle();
   wireLogout();
@@ -237,16 +213,32 @@ container.innerHTML = `
   renderSubNav();
   initMobileSearch();
 
-  // Initialize cart badge synchronously from cache to avoid 0-flashes
   const cachedCount = parseInt(localStorage.getItem("cache:cart:count")) || 0;
   updateCartBadge(cachedCount);
-
-  // Auto-fetch cart items to update badge with live count
   api.get("/cart").then((res) => {
     const items = res?.data || [];
     const totalQty = Array.isArray(items) ? items.reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0) : 0;
     updateCartBadge(totalQty);
   }).catch(() => {});
+
+  const token = await getAccessToken();
+  if (!token) return;
+
+  let email = "";
+  try {
+    const attrs = await getCachedUserAttributes();
+    email = attrs.email || "";
+  } catch (err) {
+    console.error("Could not fetch user attributes:", err);
+  }
+  const initial = email ? email.charAt(0).toUpperCase() : "?";
+
+  cacheEmail(email);
+
+  const avatar = container.querySelector("#mobileProfileTrigger");
+  if (avatar) avatar.textContent = initial;
+  const emailEl = container.querySelector("#navUserEmail");
+  if (emailEl) emailEl.textContent = email;
 }
 
 function wireLogout() {
