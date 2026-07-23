@@ -37,12 +37,17 @@ contentEl.innerHTML = skProfile;
 contentEl.style.display = "block";
 
 async function init() {
-  await requireAuth();
-  await renderNavbar("navbar");
+  const authPromise = requireAuth();
+  const navbarPromise = renderNavbar("navbar");
+
+  const ordersPromise = api.get("/orders").catch(() => ({ data: [] }));
+
+  await authPromise;
+  await navbarPromise;
 
   const [attrsRes, ordersRes] = await Promise.all([
     getCachedUserAttributes().catch(() => ({ failed: true })),
-    api.get("/orders").catch(() => ({ data: [] }))
+    ordersPromise
   ]);
 
   if (attrsRes.failed) {

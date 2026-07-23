@@ -30,6 +30,43 @@ function getSyncCartMap() {
 let cartMap = getSyncCartMap();
 let slideshowInterval = null;
 
+function hashCode(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+function getDeterministicRating(productId) {
+  const h = hashCode(String(productId));
+  const base = 3.5 + (h % 15) / 10;
+  return Math.min(5, Math.round(base * 10) / 10);
+}
+
+function getDeterministicDiscount(productId, price) {
+  const h = hashCode(String(productId) + "disc");
+  const pct = [5, 10, 15, 20, 25, 30][h % 6];
+  return pct;
+}
+
+function renderStars(rating) {
+  const full = Math.floor(rating);
+  const half = rating - full >= 0.3;
+  let html = '';
+  for (let i = 0; i < 5; i++) {
+    if (i < full) {
+      html += '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+    } else if (i === full && half) {
+      html += '<svg viewBox="0 0 24 24"><defs><linearGradient id="hg"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><path fill="url(#hg)" stroke="currentColor" stroke-width="1" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+    } else {
+      html += '<svg viewBox="0 0 24 24" style="opacity:0.25"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+    }
+  }
+  return html;
+}
+
 function getSyncAllProducts() {
   try {
     const raw = localStorage.getItem("cache:products:persistent");
@@ -149,8 +186,14 @@ function renderProductGrid(products) {
 
   const gridHtml = products
     .map(
-      (p) => `
+      (p) => {
+        const rating = getDeterministicRating(p.productId);
+        const reviewCount = (hashCode(String(p.productId) + "rev") % 480) + 20;
+        const discount = getDeterministicDiscount(p.productId, p.price);
+        const originalPrice = Math.round(p.price * (1 + discount / 10));
+        return `
       <div class="product-card" data-product-id="${p.productId}">
+        <span class="product-card-discount">-${discount}%</span>
         <a href="/product.html?id=${p.productId}" class="product-card-img-link">
           <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" onerror="this.src='/placeholder.svg'" />
         </a>
@@ -162,13 +205,20 @@ function renderProductGrid(products) {
         <div class="product-card-body">
           ${p.category ? `<span class="product-card-category">${p.category}</span>` : ""}
           <h3 class="product-card-title">${p.name}</h3>
-          <p class="product-card-desc">${p.description}</p>
+          <div class="product-card-rating">
+            <div class="product-card-rating-stars">${renderStars(rating)}</div>
+            <span class="product-card-rating-count">${rating} (${reviewCount})</span>
+          </div>
           <div class="product-card-footer">
-            <span class="product-card-price">₹${p.price}</span>
+            <div style="display:flex; align-items:baseline; gap:6px;">
+              <span class="product-card-price">₹${p.price}</span>
+              <span class="product-card-original-price">₹${originalPrice}</span>
+            </div>
             <div class="product-card-action-wrap">${renderCardAction(p)}</div>
           </div>
         </div>
-      </div>`
+      </div>`;
+      }
     )
     .join("");
 
@@ -259,7 +309,7 @@ function renderPage(products) {
       <div class="hero-inner">
         <div class="hero-text">
           <h1 class="hero-title">Discover amazing products</h1>
-          <p class="hero-subtitle">Browse our curated collection of trending items. Fresh picks, updated in real time.</p>
+          <p class="hero-subtitle">Curated collection of trending items — fresh picks, updated in real time.</p>
           <div class="hero-actions">
             <a href="#products" class="btn btn-primary btn-lg">Shop Now ↓</a>
           </div>
@@ -268,39 +318,47 @@ function renderPage(products) {
       </div>
     </div>
 
-    <!-- Shopify Trust Banner -->
-    <div class="shopify-trust-banner" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin:32px 0 40px; padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div style="width:40px; height:40px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:20px;">🚚</div>
+    <!-- Trust Banner -->
+    <div class="trust-banner">
+      <div class="trust-badge">
+        <div class="trust-badge-icon" style="background:var(--accent-soft); color:var(--accent);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/><path d="M5 12h8"/><path d="M12 5v7"/></svg>
+        </div>
         <div>
-          <div style="font-weight:700; font-size:13px; color:var(--text);">Free Express Shipping</div>
-          <div style="font-size:11px; color:var(--text-muted);">On all orders above ₹999</div>
+          <div class="trust-badge-title">Free Express Shipping</div>
+          <div class="trust-badge-subtitle">On all orders above ₹999</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div style="width:40px; height:40px; border-radius:10px; background:var(--success-soft); color:var(--success); display:flex; align-items:center; justify-content:center; font-size:20px;">⚡</div>
+      <div class="trust-badge">
+        <div class="trust-badge-icon" style="background:var(--success-soft); color:var(--success);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
         <div>
-          <div style="font-weight:700; font-size:13px; color:var(--text);">Instant Checkout</div>
-          <div style="font-size:11px; color:var(--text-muted);">Razorpay, PhonePe, UPI & Cards</div>
+          <div class="trust-badge-title">Instant Checkout</div>
+          <div class="trust-badge-subtitle">Razorpay, PhonePe, UPI & Cards</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div style="width:40px; height:40px; border-radius:10px; background:var(--purple-soft); color:var(--purple); display:flex; align-items:center; justify-content:center; font-size:20px;">🔒</div>
+      <div class="trust-badge">
+        <div class="trust-badge-icon" style="background:var(--purple-soft); color:var(--purple);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
         <div>
-          <div style="font-weight:700; font-size:13px; color:var(--text);">Buyer Protection</div>
-          <div style="font-size:11px; color:var(--text-muted);">Verified AWS Encryption</div>
+          <div class="trust-badge-title">Buyer Protection</div>
+          <div class="trust-badge-subtitle">Verified AWS Encryption</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div style="width:40px; height:40px; border-radius:10px; background:var(--blue-soft); color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:20px;">🔄</div>
+      <div class="trust-badge">
+        <div class="trust-badge-icon" style="background:var(--blue-soft); color:var(--blue);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </div>
         <div>
-          <div style="font-weight:700; font-size:13px; color:var(--text);">7-Day Easy Returns</div>
-          <div style="font-size:11px; color:var(--text-muted);">Hassle-free guarantee</div>
+          <div class="trust-badge-title">7-Day Easy Returns</div>
+          <div class="trust-badge-subtitle">Hassle-free guarantee</div>
         </div>
       </div>
     </div>
 
-    <div class="section-header" id="products" data-reveal style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+    <div class="section-header" id="products" data-reveal>
       <div>
         <h2 class="section-title">Featured Products</h2>
         <p class="section-subtitle">Handpicked just for you</p>
