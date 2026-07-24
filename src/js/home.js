@@ -464,7 +464,7 @@ function renderPage(products) {
       </div>
     </div>
 
-    <div class="section-header" id="products" style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
+    <div class="section-header" id="products" style="display:flex; flex-direction:column; align-items:stretch; gap:12px; margin-bottom:16px; border-bottom:none; padding:0;">
       <div>
         <h2 class="section-title">Featured Products</h2>
         <p class="section-subtitle">Handpicked just for you</p>

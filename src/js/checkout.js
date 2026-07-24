@@ -16,20 +16,21 @@ const skCheckout = `
   </div>
   <div class="checkout-layout">
     <div>
-      <div class="skeleton-form-fields">
+      <div class="checkout-section">
+        <div class="skeleton-section-title">
+          <div class="skeleton skeleton-number"></div>
+          <div class="skeleton skeleton-text"></div>
+        </div>
         <div class="skeleton-form-field">
           <div class="skeleton skeleton-label"></div>
           <div class="skeleton skeleton-textarea"></div>
         </div>
-        <div class="skeleton-form-field">
-          <div class="skeleton skeleton-label"></div>
-          <div class="skeleton skeleton-input"></div>
-        </div>
-        <div class="skeleton skeleton-btn"></div>
+        <div class="skeleton skeleton-btn" style="margin-top:20px;"></div>
       </div>
     </div>
-    <div>
-      <div class="skeleton skeleton-cart-summary"></div>
+    <div class="order-summary-card">
+      <div class="skeleton skeleton-title" style="margin-bottom:12px;"></div>
+      <div class="skeleton" style="height:14px; width:80%; margin:0 auto;"></div>
     </div>
   </div>
 `;

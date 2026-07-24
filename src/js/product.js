@@ -219,18 +219,18 @@ if (!productId) {
     return `
       <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
         ${topRowHtml}
-        <div style="display:flex; align-items:center; gap:10px; width:100%;">
-          <button id="buyNowBtn" class="btn btn-accent" type="button" style="flex:1; height:48px; border-radius:9999px; font-weight:700; font-size:15px; background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; border:none; box-shadow:0 4px 16px rgba(16,185,129,0.35); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:10px; width:100%; flex-wrap:wrap;">
+          <button id="buyNowBtn" class="btn btn-accent" type="button" style="flex:1; min-width:120px; height:48px; border-radius:9999px; font-weight:700; font-size:15px; background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; border:none; box-shadow:0 4px 16px rgba(16,185,129,0.35); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             Buy Now
           </button>
-          <button id="productWishlistBtn" class="btn btn-outline ${isInWishlist(productId) ? "active" : ""}" type="button" style="height:48px; padding:0 18px; border-radius:9999px; font-weight:600; display:flex; align-items:center; gap:6px; ${isInWishlist(productId) ? "color:#ef4444; border-color:rgba(239,68,68,0.4);" : ""}" aria-label="Save to Wishlist">
+          <button id="productWishlistBtn" class="btn btn-outline ${isInWishlist(productId) ? "active" : ""}" type="button" style="height:48px; padding:0 14px; border-radius:9999px; font-weight:600; display:flex; align-items:center; gap:6px; flex-shrink:0; ${isInWishlist(productId) ? "color:#ef4444; border-color:rgba(239,68,68,0.4);" : ""}" aria-label="Save to Wishlist">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="${isInWishlist(productId) ? "#ef4444" : "none"}" stroke="${isInWishlist(productId) ? "#ef4444" : "currentColor"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
             </svg>
             ${isInWishlist(productId) ? "Saved" : "Wishlist"}
           </button>
-          <button id="shareBtn" class="btn btn-outline" type="button" style="height:48px; padding:0 18px; border-radius:9999px; font-weight:600; display:flex; align-items:center; gap:6px;" aria-label="Share product link">
+          <button id="shareBtn" class="btn btn-outline" type="button" style="height:48px; padding:0 14px; border-radius:9999px; font-weight:600; display:flex; align-items:center; gap:6px; flex-shrink:0;" aria-label="Share product link">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             Share
           </button>
@@ -271,11 +271,14 @@ if (!productId) {
       : `<img src="${images[0]}" alt="${p.name}" class="product-detail-img" onerror="this.src='/placeholder.svg'" />`;
 
     contentEl.innerHTML = `
-      <div style="margin-bottom:16px;">
-        <a href="/home.html" class="btn btn-ghost btn-sm" style="font-weight:600; display:inline-flex; align-items:center; gap:6px;">
-          &larr; Back to Products
+      <nav style="margin-bottom:20px; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
+        <a href="/home.html" style="display:inline-flex; align-items:center; gap:5px; color:var(--text-muted); text-decoration:none; font-weight:500; padding:6px 14px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border); transition:color 0.2s, border-color 0.2s;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          Products
         </a>
-      </div>
+        <span style="color:var(--border);">›</span>
+        <span style="color:var(--text); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px;">${p.name}</span>
+      </nav>
       <div class="product-detail">
         <div>
           ${galleryHtml}
@@ -296,7 +299,7 @@ if (!productId) {
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
               Product Highlights
             </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:10px;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:10px;">
               ${highlights.map((h) => `
                 <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--text-primary);">
                   <span style="display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:800; font-size:11px; flex-shrink:0;">✓</span>
@@ -307,7 +310,7 @@ if (!productId) {
           </div>
 
           <!-- 2. DELIVERY & RETURNS TRUST CARD -->
-          <div class="product-trust-card" style="margin-bottom:16px; display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; padding:16px; background:var(--surface); border:1px solid var(--border-light); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm);">
+          <div class="product-trust-card" style="margin-bottom:16px; display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px; padding:16px; background:var(--surface); border:1px solid var(--border-light); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm);">
             <div style="display:flex; align-items:center; gap:10px; padding:4px;">
               <div style="width:36px; height:36px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>

@@ -1,6 +1,7 @@
 import { requireAuth } from "./auth.js";
 import { renderNavbar, updateCartBadge } from "../components/navbar.js";
 import api, { getProductsCached } from "./api.js";
+import { showToast } from "../components/toast.js";
 import { renderFooter } from "../components/footer.js";
 
 const contentEl = document.getElementById("cartContent");
