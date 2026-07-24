@@ -11,6 +11,27 @@ const contentEl = document.getElementById("homeContent");
 const msg = document.getElementById("msg");
 
 let allProducts = [];
+
+function getSyncInventoryMap() {
+  const map = {};
+  try {
+    const raw = localStorage.getItem("cache:inventory:items");
+    if (raw) {
+      const items = JSON.parse(raw);
+      if (Array.isArray(items)) {
+        items.forEach((item) => {
+          if (item && item.productId) {
+            map[item.productId] = typeof item.quantity === "number" ? item.quantity : parseInt(item.quantity);
+          }
+        });
+      }
+    }
+  } catch {}
+  return map;
+}
+
+const _inventoryMap = getSyncInventoryMap();
+const _reviewCache = {};
 function getSyncCartMap() {
   const map = new Map();
   try {
@@ -29,43 +50,6 @@ function getSyncCartMap() {
 
 let cartMap = getSyncCartMap();
 let slideshowInterval = null;
-
-function hashCode(str) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) - hash) + str.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash);
-}
-
-function getDeterministicRating(productId) {
-  const h = hashCode(String(productId));
-  const base = 3.5 + (h % 15) / 10;
-  return Math.min(5, Math.round(base * 10) / 10);
-}
-
-function getDeterministicDiscount(productId, price) {
-  const h = hashCode(String(productId) + "disc");
-  const pct = [5, 10, 15, 20, 25, 30][h % 6];
-  return pct;
-}
-
-function renderStars(rating) {
-  const full = Math.floor(rating);
-  const half = rating - full >= 0.3;
-  let html = '';
-  for (let i = 0; i < 5; i++) {
-    if (i < full) {
-      html += '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-    } else if (i === full && half) {
-      html += '<svg viewBox="0 0 24 24"><defs><linearGradient id="hg"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><path fill="url(#hg)" stroke="currentColor" stroke-width="1" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-    } else {
-      html += '<svg viewBox="0 0 24 24" style="opacity:0.25"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-    }
-  }
-  return html;
-}
 
 function getSyncAllProducts() {
   try {
@@ -116,6 +100,7 @@ function updateCardActionsInPlace() {
     }
   });
   wireAllCards();
+  applyOutofStockToCards();
 }
 
 async function refreshCartMap() {
@@ -141,31 +126,106 @@ function wireCardQtyControls(card) {
   const input = controls.querySelector(".card-qty-input");
   const pid = card.dataset.productId;
 
-  controls.querySelector(".card-qty-minus").addEventListener("click", async () => {
+  controls.querySelector(".card-qty-minus")?.addEventListener("click", async () => {
     const val = parseInt(input.value);
-    if (val <= 1) return;
-    input.value = val - 1;
+    if (val <= 1) {
+      cartMap.delete(pid);
+      if (typeof syncCartBadge === "function") syncCartBadge();
+
+      const wrap = card.querySelector(".product-card-action-wrap");
+      if (wrap) {
+        const stock = _inventoryMap[pid];
+        if (stock === 0 || stock < 0) {
+          wrap.innerHTML = `<button class="btn btn-secondary btn-sm product-card-action" disabled style="opacity:0.65; cursor:not-allowed; background:var(--surface-2); color:var(--text-muted); border-color:var(--border);">Out of Stock</button>`;
+        } else {
+          wrap.innerHTML = `<button class="btn btn-primary btn-sm product-card-action add-to-cart-btn" data-product-id="${pid}">Add to Cart</button>`;
+          wireAllCards();
+        }
+      }
+      showToast("Removed from cart", "info");
+
+      try {
+        await api.delete(`/cart/${pid}`);
+      } catch (err) {
+        console.error("Failed to delete cart item:", err);
+      }
+      return;
+    }
+
+    const newQty = val - 1;
+    input.value = newQty;
     try {
-      await api.put(`/cart/${pid}?quantity=${input.value}`);
-      cartMap.set(pid, { ...cartMap.get(pid), quantity: parseInt(input.value) });
-    } catch {
+      const res = await api.put(`/cart/${pid}?quantity=${newQty}`);
+      if (res.data && (res.data.error || res.data.status === "ERROR")) {
+        throw new Error(res.data.error || res.data.message || "Failed to update quantity");
+      }
+      cartMap.set(pid, { ...cartMap.get(pid), quantity: newQty });
+      if (typeof syncCartBadge === "function") syncCartBadge();
+    } catch (err) {
       input.value = val;
+      const errorMsg = err.response?.data?.error || err.response?.data?.message || err.message || "Failed to update quantity.";
+      showToast(errorMsg, "error");
     }
   });
 
-  controls.querySelector(".card-qty-plus").addEventListener("click", async () => {
+  controls.querySelector(".card-qty-plus")?.addEventListener("click", async () => {
     const val = parseInt(input.value);
     input.value = val + 1;
     try {
-      await api.put(`/cart/${pid}?quantity=${input.value}`);
+      const res = await api.put(`/cart/${pid}?quantity=${input.value}`);
+      if (res.data && (res.data.error || res.data.status === "ERROR")) {
+        throw new Error(res.data.error || res.data.message || "Failed to update quantity");
+      }
       cartMap.set(pid, { ...cartMap.get(pid), quantity: parseInt(input.value) });
-    } catch {
+    } catch (err) {
       input.value = val;
+      const errorMsg = err.response?.data?.error || err.response?.data?.message || err.message || "Failed to update quantity.";
+      showToast(errorMsg, "error");
+      if (errorMsg.toLowerCase().includes("inventory") || errorMsg.toLowerCase().includes("stock")) {
+        _inventoryMap[pid] = 0;
+        applyOutofStockToCards();
+      }
     }
   });
 }
 
+function applyOutofStockToCards() {
+  const cards = contentEl ? contentEl.querySelectorAll(".product-card") : document.querySelectorAll(".product-card");
+  cards.forEach(card => {
+    const pId = card.dataset.productId;
+    if (!pId) return;
+    const wrap = card.querySelector(".product-card-action-wrap");
+    if (!wrap) return;
+
+    const qty = _inventoryMap[pId];
+    if (qty === 0 || qty < 0) {
+      wrap.innerHTML = `<button class="btn btn-secondary btn-sm product-card-action" disabled style="opacity:0.65; cursor:not-allowed; background:var(--surface-2); color:var(--text-muted); border-color:var(--border);">Out of Stock</button>`;
+    }
+  });
+}
+
+async function fetchAndApplyStockLevels() {
+  try {
+    const res = await api.get("/inventory");
+    const items = res.data || [];
+    if (Array.isArray(items)) {
+      try { localStorage.setItem("cache:inventory:items", JSON.stringify(items)); } catch {}
+      items.forEach(item => {
+        if (item && item.productId) {
+          _inventoryMap[item.productId] = typeof item.quantity === "number" ? item.quantity : (parseInt(item.quantity) || 0);
+        }
+      });
+    }
+    applyOutofStockToCards();
+  } catch {}
+}
+
 function renderCardAction(p) {
+  const stockQty = _inventoryMap[p.productId];
+  // Out of Stock check ALWAYS TAKES PRIORITY over cartMap!
+  if (stockQty === 0 || stockQty < 0 || (p.stockQty !== undefined && p.stockQty <= 0)) {
+    return `<button class="btn btn-secondary btn-sm product-card-action" disabled style="opacity:0.65; cursor:not-allowed; background:var(--surface-2); color:var(--text-muted); border-color:var(--border);">Out of Stock</button>`;
+  }
   const cartItem = cartMap.get(p.productId);
   if (cartItem) {
     return `
@@ -186,16 +246,10 @@ function renderProductGrid(products) {
 
   const gridHtml = products
     .map(
-      (p) => {
-        const rating = getDeterministicRating(p.productId);
-        const reviewCount = (hashCode(String(p.productId) + "rev") % 480) + 20;
-        const discount = getDeterministicDiscount(p.productId, p.price);
-        const originalPrice = Math.round(p.price * (1 + discount / 10));
-        return `
+      (p) => `
       <div class="product-card" data-product-id="${p.productId}">
-        <span class="product-card-discount">-${discount}%</span>
         <a href="/product.html?id=${p.productId}" class="product-card-img-link">
-          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" onerror="this.src='/placeholder.svg'" />
+          <img src="${p.imageUrl || '/placeholder.svg'}" alt="${p.name}" class="product-card-img" loading="lazy" decoding="async" onerror="this.src='/placeholder.svg'" />
         </a>
         <button class="product-card-wishlist ${isInWishlist(p.productId) ? 'active' : ''}" data-product-id="${p.productId}" aria-label="Wishlist">
           <svg viewBox="0 0 24 24" fill="${isInWishlist(p.productId) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -205,24 +259,62 @@ function renderProductGrid(products) {
         <div class="product-card-body">
           ${p.category ? `<span class="product-card-category">${p.category}</span>` : ""}
           <h3 class="product-card-title">${p.name}</h3>
-          <div class="product-card-rating">
-            <div class="product-card-rating-stars">${renderStars(rating)}</div>
-            <span class="product-card-rating-count">${rating} (${reviewCount})</span>
-          </div>
+          <p class="product-card-desc">${p.description}</p>
           <div class="product-card-footer">
-            <div style="display:flex; align-items:baseline; gap:6px;">
-              <span class="product-card-price">₹${p.price}</span>
-              <span class="product-card-original-price">₹${originalPrice}</span>
-            </div>
+            <span class="product-card-price">₹${p.price}</span>
             <div class="product-card-action-wrap">${renderCardAction(p)}</div>
           </div>
         </div>
-      </div>`;
-      }
+      </div>`
     )
     .join("");
 
   return gridHtml;
+}
+
+async function fetchAndApplyLiveRatings() {
+  if (!allProducts || allProducts.length === 0) return;
+  const idsToFetch = allProducts.map(p => p.productId).filter(id => id && !_reviewCache[id]);
+  if (idsToFetch.length > 0) {
+    await Promise.all(idsToFetch.slice(0, 15).map(async (id) => {
+      try {
+        const res = await api.get(`/reviews/product/${id}/summary`);
+        if (res && res.data) {
+          _reviewCache[id] = res.data;
+        }
+      } catch {}
+    }));
+  }
+  allProducts.forEach(p => {
+    const cardEl = contentEl.querySelector(`.product-card[data-product-id="${p.productId}"]`);
+    if (!cardEl) return;
+    const summary = _reviewCache[p.productId];
+    if (summary && typeof summary.totalReviews === "number" && summary.totalReviews > 0) {
+      let ratingEl = cardEl.querySelector(".product-card-rating");
+      if (!ratingEl) {
+        const bodyEl = cardEl.querySelector(".product-card-body");
+        if (bodyEl) {
+          const descEl = bodyEl.querySelector(".product-card-desc");
+          ratingEl = document.createElement("div");
+          ratingEl.className = "product-card-rating";
+          if (descEl) descEl.after(ratingEl);
+          else bodyEl.appendChild(ratingEl);
+        }
+      }
+      if (ratingEl) {
+        const avg = summary.averageRating;
+        const total = summary.totalReviews;
+        let stars = "";
+        for (let i = 1; i <= 5; i++) {
+          stars += `<span style="color:${i <= Math.floor(avg) ? "#f59e0b" : "var(--border)"}; font-size:13px;">★</span>`;
+        }
+        ratingEl.innerHTML = `
+          <div class="product-card-rating-stars">${stars}</div>
+          <span class="product-card-rating-count" style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-left:4px;">${avg.toFixed(1)} (${total})</span>
+        `;
+      }
+    }
+  });
 }
 
 function wireAllCards() {
@@ -255,8 +347,13 @@ function wireAllCards() {
       btn.classList.add("btn-loading");
 
       try {
-        await api.post("/cart", { productId, quantity: 1 });
+        const res = await api.post("/cart", { productId, quantity: 1 });
+        if (res.data && (res.data.error || res.data.status === "ERROR")) {
+          throw new Error(res.data.error || res.data.message || "Failed to add to cart");
+        }
+
         cartMap.set(productId, { productId, quantity: 1 });
+        if (typeof syncCartBadge === "function") syncCartBadge();
 
         btn.classList.remove("btn-loading");
         btn.classList.add("btn-added");
@@ -279,9 +376,17 @@ function wireAllCards() {
         btn.disabled = false;
         btn.classList.remove("btn-loading");
         btn.innerHTML = "Add to Cart";
-        msg.textContent = err.response?.data?.message || "Failed to add to cart.";
-        msg.className = "error";
-        setTimeout(() => { msg.textContent = ""; msg.className = ""; }, 3000);
+        const errorMsg = err.response?.data?.error || err.response?.data?.message || err.message || "Failed to add to cart.";
+        
+        showToast(errorMsg, "error");
+
+        if (errorMsg.toLowerCase().includes("inventory") || errorMsg.toLowerCase().includes("stock")) {
+          _inventoryMap[productId] = 0;
+          const wrap = btn.closest(".product-card-action-wrap");
+          if (wrap) {
+            wrap.innerHTML = `<button class="btn btn-secondary btn-sm product-card-action" disabled style="opacity:0.65; cursor:not-allowed; background:var(--surface-2); color:var(--text-muted); border-color:var(--border);">Out of Stock</button>`;
+          }
+        }
       }
     });
   });
@@ -291,13 +396,22 @@ function wireAllCards() {
       wireCardQtyControls(card);
     }
   });
+
+  fetchAndApplyLiveRatings();
+  fetchAndApplyStockLevels();
 }
 
 function renderPage(products) {
+  contentEl.classList.add("content-loaded");
   const gridHtml = renderProductGrid(products);
   
   // Extract unique categories
   const categories = Array.from(new Set(allProducts.map(p => p.category).filter(Boolean)));
+  const chipsHtml = `
+    <button class="chip active" data-filter="all">All Items</button>
+    <button class="chip" data-filter="wishlist" style="color:#ef4444; font-weight:600;">❤️ Wishlist</button>
+    ${categories.map(c => `<button class="chip" data-filter="cat:${c.toLowerCase()}">${c}</button>`).join("")}
+  `;
 
   contentEl.innerHTML = `
     <div class="hero">
@@ -309,7 +423,7 @@ function renderPage(products) {
       <div class="hero-inner">
         <div class="hero-text">
           <h1 class="hero-title">Discover amazing products</h1>
-          <p class="hero-subtitle">Curated collection of trending items — fresh picks, updated in real time.</p>
+          <p class="hero-subtitle">Browse our curated collection of trending items. Fresh picks, updated in real time.</p>
           <div class="hero-actions">
             <a href="#products" class="btn btn-primary btn-lg">Shop Now ↓</a>
           </div>
@@ -318,54 +432,47 @@ function renderPage(products) {
       </div>
     </div>
 
-    <!-- Trust Banner -->
-    <div class="trust-banner">
-      <div class="trust-badge">
-        <div class="trust-badge-icon" style="background:var(--accent-soft); color:var(--accent);">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/><path d="M5 12h8"/><path d="M12 5v7"/></svg>
-        </div>
+    <!-- Shopify Trust Banner -->
+    <div class="shopify-trust-banner" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin:32px 0 40px; padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:20px;">🚚</div>
         <div>
-          <div class="trust-badge-title">Free Express Shipping</div>
-          <div class="trust-badge-subtitle">On all orders above ₹999</div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">Free Express Shipping</div>
+          <div style="font-size:11px; color:var(--text-muted);">On all orders above ₹999</div>
         </div>
       </div>
-      <div class="trust-badge">
-        <div class="trust-badge-icon" style="background:var(--success-soft); color:var(--success);">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--success-soft); color:var(--success); display:flex; align-items:center; justify-content:center; font-size:20px;">⚡</div>
         <div>
-          <div class="trust-badge-title">Instant Checkout</div>
-          <div class="trust-badge-subtitle">Razorpay, PhonePe, UPI & Cards</div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">Instant Checkout</div>
+          <div style="font-size:11px; color:var(--text-muted);">Razorpay, PhonePe, UPI & Cards</div>
         </div>
       </div>
-      <div class="trust-badge">
-        <div class="trust-badge-icon" style="background:var(--purple-soft); color:var(--purple);">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--purple-soft); color:var(--purple); display:flex; align-items:center; justify-content:center; font-size:20px;">🔒</div>
         <div>
-          <div class="trust-badge-title">Buyer Protection</div>
-          <div class="trust-badge-subtitle">Verified AWS Encryption</div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">Buyer Protection</div>
+          <div style="font-size:11px; color:var(--text-muted);">Verified AWS Encryption</div>
         </div>
       </div>
-      <div class="trust-badge">
-        <div class="trust-badge-icon" style="background:var(--blue-soft); color:var(--blue);">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--warning-soft); color:var(--warning); display:flex; align-items:center; justify-content:center; font-size:20px;">🔄</div>
         <div>
-          <div class="trust-badge-title">7-Day Easy Returns</div>
-          <div class="trust-badge-subtitle">Hassle-free guarantee</div>
+          <div style="font-weight:700; font-size:13px; color:var(--text);">7-Day Easy Returns</div>
+          <div style="font-size:11px; color:var(--text-muted);">Hassle-free guarantee</div>
         </div>
       </div>
     </div>
 
-    <div class="section-header" id="products" data-reveal>
+    <div class="section-header" id="products" style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
       <div>
         <h2 class="section-title">Featured Products</h2>
         <p class="section-subtitle">Handpicked just for you</p>
       </div>
-      <div class="category-chips" id="wishlistCategoryChips">
-        <button class="chip active" data-filter="all">All Items</button>
-        <button class="chip" data-filter="wishlist" style="color:#ef4444; font-weight:600;">❤️ Wishlist</button>
+      <div class="category-chips-strip" style="width:100%; overflow-x:auto; padding:4px 0 8px; -webkit-overflow-scrolling:touch;">
+        <div class="category-chips" id="wishlistCategoryChips" style="display:flex; gap:8px; flex-wrap:nowrap; width:max-content;">
+          ${chipsHtml}
+        </div>
       </div>
     </div>
 
@@ -476,6 +583,32 @@ function initSlideshow(products) {
     });
   });
 
+  // Touch Swipe Support on Mobile
+  let touchStartX = 0;
+  let touchEndX = 0;
+
+  container.addEventListener("touchstart", (e) => {
+    if (e.touches && e.touches.length > 0) {
+      touchStartX = e.touches[0].clientX;
+    }
+    clearInterval(slideshowInterval);
+  }, { passive: true });
+
+  container.addEventListener("touchend", (e) => {
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      touchEndX = e.changedTouches[0].clientX;
+      const diffX = touchStartX - touchEndX;
+      if (Math.abs(diffX) > 35) {
+        if (diffX > 0) {
+          goTo((current + 1) % slides.length);
+        } else {
+          goTo((current - 1 + slides.length) % slides.length);
+        }
+      }
+    }
+    slideshowInterval = setInterval(next, 4000);
+  }, { passive: true });
+
   container.addEventListener("mouseenter", () => clearInterval(slideshowInterval));
   container.addEventListener("mouseleave", () => {
     slideshowInterval = setInterval(next, 4000);
@@ -501,7 +634,8 @@ function applySearchFromUrl() {
 const [, , productsRes] = await Promise.all([
   requireAuth(),
   renderNavbar("navbar"),
-  getProductsCached().catch((err) => err)
+  getProductsCached().catch((err) => err),
+  fetchAndApplyStockLevels().catch(() => {})
 ]);
 
 if (productsRes instanceof Error) {

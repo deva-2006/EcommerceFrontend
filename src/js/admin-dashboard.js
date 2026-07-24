@@ -254,7 +254,9 @@ function showAdminOrderDetailModal(o, onStatusUpdated, productsList = []) {
 
   const itemsHtml = items.length > 0 ? items.map((item) => {
     const p = productMap[item.productId] || {};
-    const imgUrl = item.imageUrl || item.image || p.imageUrl || p.image || '/placeholder.svg';
+    const prodImages = (p.imageUrls && p.imageUrls.length > 0) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+    const itemImages = (item.imageUrls && item.imageUrls.length > 0) ? item.imageUrls : (item.image ? [item.image] : []);
+    const imgUrl = itemImages[0] || item.imageUrl || prodImages[0] || p.imageUrl || '/placeholder.svg';
     return `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; background:var(--surface-2); border-radius:var(--radius-sm); margin-bottom:6px;">
       <div style="display:flex; align-items:center; gap:10px;">

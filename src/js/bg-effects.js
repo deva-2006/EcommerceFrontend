@@ -4,7 +4,7 @@
  * Zero impact on layout/functionality. All elements are pointer-events:none.
  */
 (function () {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  return; // Disabled globally for ultra-fast, smooth performance on PC & mobile
 
   const root = document.documentElement;
   let mx = 0, my = 0, sy = 0;

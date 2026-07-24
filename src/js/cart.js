@@ -50,13 +50,17 @@ async function buildProductImageMap() {
   const products = (res.data || []).filter(Boolean);
   const map = new Map();
   for (const p of products) {
-    if (p.productId && p.imageUrl) map.set(p.productId, p.imageUrl);
+    if (p.productId) {
+      const imgs = (p.imageUrls && p.imageUrls.length > 0) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+      if (imgs.length > 0) map.set(p.productId, imgs[0]);
+    }
   }
   productImageMap = map;
   return map;
 }
 
 function resolveImageUrl(item) {
+  if (item.imageUrls && item.imageUrls.length > 0) return item.imageUrls[0];
   if (item.imageUrl) return item.imageUrl;
   if (productImageMap && item.productId) return productImageMap.get(item.productId) || "/placeholder.svg";
   return "/placeholder.svg";
@@ -69,6 +73,7 @@ function renderCart(items) {
     localStorage.setItem("cache:cart:count", String(totalQty));
   } catch {}
   updateCartBadge(totalQty);
+  contentEl.classList.add("content-loaded");
 
   if (!items || items.length === 0) {
     contentEl.innerHTML = `
@@ -213,38 +218,72 @@ function renderCart(items) {
     }
   }
 
+  async function updateItemQuantity(productId, newQty) {
+    try {
+      const res = await api.put(`/cart/${productId}?quantity=${newQty}`).catch(async () => {
+        return await api.post("/cart", { productId, quantity: newQty });
+      });
+      if (res.data && (res.data.error || res.data.status === "ERROR")) {
+        throw new Error(res.data.error || res.data.message || "Failed to update cart");
+      }
+      await loadCart();
+    } catch (err) {
+      const text = err.response?.data?.error || err.response?.data?.message || err.message || "Failed to update cart.";
+      msg.textContent = text;
+      msg.className = "error mt-2";
+      showToast(text, "error");
+      await loadCart();
+    }
+  }
+
   contentEl.querySelectorAll(".qtyMinus").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      const input = e.target.closest(".cart-item").querySelector(".qtyInput");
-      const val = parseInt(input.value);
+    btn.addEventListener("click", async (e) => {
+      const card = e.target.closest(".cart-item");
+      const input = card.querySelector(".qtyInput");
+      const productId = card.dataset.productId;
+      const val = parseInt(input.value) || 1;
+
       if (val > 1) {
-        input.value = val - 1;
+        const newQty = val - 1;
+        input.value = newQty;
         updateSummary();
+        await updateItemQuantity(productId, newQty);
+      } else {
+        try {
+          card.classList.add("swipe-delete");
+          await new Promise((r) => setTimeout(r, 300));
+          await api.delete(`/cart/${productId}`);
+          await loadCart();
+        } catch (err) {
+          const text = err.response?.data?.error || err.response?.data?.message || err.message || "Remove failed.";
+          msg.textContent = text;
+          msg.className = "error mt-2";
+          showToast(text, "error");
+        }
       }
     });
   });
 
   contentEl.querySelectorAll(".qtyPlus").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      const input = e.target.closest(".cart-item").querySelector(".qtyInput");
-      input.value = parseInt(input.value) + 1;
+    btn.addEventListener("click", async (e) => {
+      const card = e.target.closest(".cart-item");
+      const input = card.querySelector(".qtyInput");
+      const productId = card.dataset.productId;
+      const newQty = (parseInt(input.value) || 0) + 1;
+
+      input.value = newQty;
       updateSummary();
+      await updateItemQuantity(productId, newQty);
     });
   });
 
   contentEl.querySelectorAll(".qtyInput").forEach((input) => {
     input.addEventListener("change", async (e) => {
-      updateSummary();
       const card = e.target.closest(".cart-item");
       const productId = card.dataset.productId;
-      const qty = e.target.value;
-      try {
-        await api.put(`/cart/${productId}?quantity=${qty}`);
-        await loadCart();
-      } catch (err) {
-        msg.textContent = err.response?.data?.message || "Update failed.";
-        msg.className = "error mt-2";
-      }
+      const qty = Math.max(1, parseInt(e.target.value) || 1);
+      updateSummary();
+      await updateItemQuantity(productId, qty);
     });
   });
 
@@ -254,12 +293,14 @@ function renderCart(items) {
       const productId = card.dataset.productId;
       try {
         card.classList.add("swipe-delete");
-        await new Promise(r => setTimeout(r, 300));
+        await new Promise((r) => setTimeout(r, 300));
         await api.delete(`/cart/${productId}`);
         await loadCart();
       } catch (err) {
-        msg.textContent = err.response?.data?.message || "Remove failed.";
+        const text = err.response?.data?.error || err.response?.data?.message || err.message || "Remove failed.";
+        msg.textContent = text;
         msg.className = "error mt-2";
+        showToast(text, "error");
       }
     });
   });

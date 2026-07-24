@@ -45,7 +45,7 @@ function renderProducts(items) {
       (item) => `
       <div class="admin-item-card" data-id="${item.productId}" data-has-inventory="${item.hasInventory}">
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:120px;height:90px;background:var(--surface-2);border-radius:var(--radius-sm);flex-shrink:0;overflow:hidden;">
-          <img src="${item.imageUrl || '/placeholder.svg'}" alt="${item.name}" style="width:100%;height:60px;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img src="${(item.imageUrls && item.imageUrls[0]) || item.imageUrl || '/placeholder.svg'}" alt="${item.name}" style="width:100%;height:60px;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div style="display:none;flex-direction:column;align-items:center;justify-content:center;height:100%;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
           </div>

@@ -87,6 +87,13 @@ export async function uploadProductImage(file) {
   return data.publicUrl;
 }
 
+export async function uploadProductImages(files) {
+  const validFiles = files.filter(Boolean);
+  if (validFiles.length === 0) return [];
+  const results = await Promise.all(validFiles.map((f) => uploadProductImage(f)));
+  return results.filter(Boolean);
+}
+
 export function prefetchProduct(id) {
   const productKey = `cache:product:${id}`;
   const inventoryKey = `cache:inventory:${id}`;

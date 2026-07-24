@@ -64,6 +64,7 @@ async function init() {
     const totalSpent = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
     const savedName = localStorage.getItem("user_profile_name") || attrsRes.name || "Customer";
 
+    contentEl.classList.add("content-loaded");
     contentEl.innerHTML = `
       <div class="section-header" style="margin-top: var(--space-4); margin-bottom: var(--space-4);">
         <div>

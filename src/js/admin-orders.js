@@ -63,7 +63,9 @@ function renderOrders(orders) {
             <div style="display:flex;flex-direction:column;gap:6px;">
               ${items.map((item) => {
                 const prod = productCatalogMap[item.productId] || {};
-                const imgUrl = item.imageUrl || item.image || prod.imageUrl || prod.image || '/placeholder.svg';
+                const prodImages = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.imageUrl ? [prod.imageUrl] : []);
+                const itemImages = (item.imageUrls && item.imageUrls.length > 0) ? item.imageUrls : (item.image ? [item.image] : []);
+                const imgUrl = itemImages[0] || item.imageUrl || prodImages[0] || prod.imageUrl || '/placeholder.svg';
                 return `
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface-2);border-radius:var(--radius-sm);font-size:13px;">
                   <div style="display:flex;align-items:center;gap:10px;">
@@ -190,7 +192,9 @@ function showAdminOrderDetailModal(o, onStatusUpdated) {
 
   const itemsHtml = items.length > 0 ? items.map((item) => {
     const p = productCatalogMap[item.productId] || {};
-    const imgUrl = item.imageUrl || item.image || p.imageUrl || p.image || '/placeholder.svg';
+    const prodImages = (p.imageUrls && p.imageUrls.length > 0) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+    const itemImages = (item.imageUrls && item.imageUrls.length > 0) ? item.imageUrls : (item.image ? [item.image] : []);
+    const imgUrl = itemImages[0] || item.imageUrl || prodImages[0] || p.imageUrl || '/placeholder.svg';
     return `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; background:var(--surface-2); border-radius:var(--radius-sm); margin-bottom:6px;">
       <div style="display:flex; align-items:center; gap:10px;">

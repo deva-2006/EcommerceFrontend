@@ -76,7 +76,9 @@ try {
 
 function renderOrderItem(item) {
   const prod = productMap[item.productId] || {};
-  const imgUrl = item.imageUrl || prod.imageUrl || '/placeholder.svg';
+  const prodImages = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.imageUrl ? [prod.imageUrl] : []);
+  const itemImages = (item.imageUrls && item.imageUrls.length > 0) ? item.imageUrls : (item.imageUrl ? [item.imageUrl] : []);
+  const imgUrl = itemImages[0] || prodImages[0] || '/placeholder.svg';
   const prodUrl = `/product.html?id=${item.productId}`;
 
   return `
@@ -187,6 +189,7 @@ function renderOrders(orders) {
   }
 
   const listHtml = orders.map((o) => renderOrderCard(o)).join("");
+  contentEl.classList.add("content-loaded");
 
   contentEl.innerHTML = `
     <div class="section-header" data-reveal style="margin-top: var(--space-4); margin-bottom: var(--space-3);">
