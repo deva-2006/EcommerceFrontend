@@ -173,7 +173,7 @@ function renderOrderCard(o) {
           `}
         </div>
 
-        <div class="order-items-list" style="display:none;">
+        <div class="order-items-list" ${isSingleItem ? '' : 'style="display:none;"'}>
           ${(o.items || []).map((i) => renderOrderItem(i)).join("")}
         </div>
       </div>
@@ -212,8 +212,7 @@ function renderOrders(orders) {
       </div>
     </div>
     <div class="orders-search-bar">
-      <svg class="orders-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="searchInput" class="orders-search-input" placeholder="Search by order number, product, or status..." aria-label="Search orders" />
+      <input id="searchInput" class="orders-search-input" type="search" placeholder="Search by order number, product, or status..." aria-label="Search orders" />
     </div>
     <div class="orders-list">${listHtml}</div>
   `;
