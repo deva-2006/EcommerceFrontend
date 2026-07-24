@@ -15,16 +15,6 @@ const skOrder = `
       <div class="skeleton skeleton-badge"></div>
     </div>
     <div class="skeleton-order-card-body">
-      <div class="skeleton-order-amounts">
-        <div>
-          <div class="skeleton skeleton-label" style="width:80px;height:10px;margin-bottom:6px;"></div>
-          <div class="skeleton skeleton-title" style="width:100px;height:20px;"></div>
-        </div>
-        <div style="text-align:right;">
-          <div class="skeleton skeleton-label" style="width:40px;height:10px;margin-bottom:6px;"></div>
-          <div class="skeleton skeleton-title" style="width:60px;height:18px;"></div>
-        </div>
-      </div>
       <div class="skeleton-order-timeline">
         <div class="skeleton skeleton-timeline-dot"></div>
         <div class="skeleton skeleton-timeline-line"></div>
@@ -33,7 +23,6 @@ const skOrder = `
         <div class="skeleton skeleton-timeline-dot"></div>
       </div>
       <div class="skeleton-order-actions">
-        <div class="skeleton skeleton-action-btn"></div>
         <div class="skeleton skeleton-action-btn"></div>
         <div class="skeleton skeleton-action-btn"></div>
       </div>
@@ -74,94 +63,118 @@ try {
   contentEl.innerHTML = `<div class="empty-state"><p class="error">Failed to load orders.</p></div>`;
 }
 
+function formatCurrency(amount) {
+  return `\u20B9${Number(amount || 0).toLocaleString("en-IN")}`;
+}
+
+function friendlyOrderId(orderId) {
+  if (!orderId) return "ORD-0000";
+  const raw = orderId.replace(/-/g, "");
+  const short = raw.slice(-6).toUpperCase();
+  return `ORD-${short}`;
+}
+
+function renderTimeline(status) {
+  const steps = [
+    { label: "Placed", active: true },
+    { label: "Confirmed", active: ["CONFIRMED", "SHIPPED", "DELIVERED"].includes(status) },
+    { label: "Shipped", active: ["SHIPPED", "DELIVERED"].includes(status) },
+    { label: "Delivered", active: status === "DELIVERED" },
+  ];
+  const activeIdx = steps.findLastIndex((s) => s.active);
+
+  return `
+    <div class="order-timeline">
+      ${steps
+        .map((step, i) => {
+          const isActive = i <= activeIdx;
+          const isLast = i === steps.length - 1;
+          return `
+            <div class="timeline-step ${isActive ? "active" : ""}">
+              <div class="timeline-dot"></div>
+              <span class="timeline-label">${step.label}</span>
+            </div>
+            ${isLast ? "" : `<div class="timeline-connector ${i < activeIdx ? "active" : ""}"></div>`}
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
 function renderOrderItem(item) {
   const prod = productMap[item.productId] || {};
   const prodImages = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.imageUrl ? [prod.imageUrl] : []);
   const itemImages = (item.imageUrls && item.imageUrls.length > 0) ? item.imageUrls : (item.imageUrl ? [item.imageUrl] : []);
-  const imgUrl = itemImages[0] || prodImages[0] || '/placeholder.svg';
+  const imgUrl = itemImages[0] || prodImages[0] || "/placeholder.svg";
   const prodUrl = `/product.html?id=${item.productId}`;
 
   return `
-    <div class="order-item-row" style="display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--border-light); background: var(--surface-2); border-radius: var(--radius-sm); margin-bottom: 6px; cursor: pointer; transition: background 0.2s ease;" onclick="window.location.href='${prodUrl}'">
-      <a href="${prodUrl}" onclick="event.stopPropagation();" style="display: flex; flex-shrink: 0;">
-        <img src="${imgUrl}" alt="${item.productName || 'Product'}" style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-light);" onerror="this.src='/placeholder.svg'" />
+    <div class="order-item-row" onclick="window.location.href='${prodUrl}'">
+      <a href="${prodUrl}" onclick="event.stopPropagation();" class="order-item-img-link">
+        <img src="${imgUrl}" alt="${item.productName || "Product"}" class="order-item-img" onerror="this.src='/placeholder.svg'" />
       </a>
-      <div style="flex: 1; min-width: 0;">
-        <a href="${prodUrl}" onclick="event.stopPropagation();" style="text-decoration: none;">
-          <div style="font-weight:700; font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.productName || item.productId}</div>
-        </a>
-        <div style="font-size:12px; color:var(--text-muted); margin-top: 2px;">Qty: ${item.quantity} &times; ₹${(item.price || 0).toLocaleString("en-IN")}</div>
+      <div class="order-item-details">
+        <a href="${prodUrl}" onclick="event.stopPropagation();" class="order-item-name">${item.productName || item.productId}</a>
+        <span class="order-item-qty">Qty: ${item.quantity}</span>
       </div>
-      <div style="font-weight:700; font-size: 14px; color: var(--accent); flex-shrink: 0;">₹${(item.subtotal || (item.quantity * item.price) || 0).toLocaleString("en-IN")}</div>
+      <span class="order-item-price">${formatCurrency(item.subtotal || item.quantity * item.price)}</span>
     </div>
   `;
 }
 
 function renderOrderCard(o) {
-  const isPaid = o.status === "CONFIRMED" || o.status === "SHIPPED" || o.status === "DELIVERED";
+  const status = (o.status || "PENDING").toUpperCase();
   const formattedDate = new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const totalItemsCount = (o.items || []).reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const isDelivered = status === "DELIVERED";
+  const isSingleItem = (o.items || []).length === 1;
 
   return `
-    <div class="order-card" style="margin-bottom: 20px; background: var(--glass-bg); backdrop-filter: var(--glass-backdrop); -webkit-backdrop-filter: var(--glass-backdrop); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); border-radius: var(--radius-lg); padding: 20px; transition: transform 0.2s ease, box-shadow 0.2s ease;">
-      <div class="order-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border-light);">
-        <div>
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.01em;">Order #${o.orderId || o.id || ""}</span>
-            <span style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">🗓️ ${formattedDate}</span>
-          </div>
+    <div class="order-card">
+      <div class="order-card-header">
+        <div class="order-card-header-left">
+          <span class="order-id">#${friendlyOrderId(o.orderId || o.id)}</span>
+          <span class="order-date">${formattedDate}</span>
         </div>
-        <span class="badge badge-${(o.status || 'PENDING').toLowerCase()}" style="font-size: 12px; font-weight: 700; padding: 4px 12px;">${o.status}</span>
+        <span class="badge badge-${status.toLowerCase()}">${status}</span>
       </div>
 
-      <div class="order-card-body" style="padding-top: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-          <div>
-            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Total Amount</div>
-            <div style="font-size: 1.35rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; margin-top: 2px;">₹${(o.totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
-          </div>
-          <div style="text-align: right;">
-            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Items</div>
-            <div style="font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-top: 4px;">📦 ${totalItemsCount} item${totalItemsCount !== 1 ? "s" : ""}</div>
-          </div>
+      <div class="order-card-body">
+        ${renderTimeline(status)}
+
+        <div class="order-card-meta">
+          <span class="order-meta-amount">${formatCurrency(o.totalAmount)}</span>
+          <span class="order-meta-sep">&middot;</span>
+          <span class="order-meta-items">${totalItemsCount} item${totalItemsCount !== 1 ? "s" : ""}</span>
         </div>
 
-        <!-- Friendly Order Progress Tracker -->
-        <div class="order-timeline" style="display: flex; justify-content: space-between; align-items: center; margin: 20px 0 16px; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border-light);">
-          <div style="text-align: center; color: var(--accent);">
-            <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin: 0 auto 4px;"></div>
-            <span style="font-size: 11px; font-weight: 700;">Placed</span>
-          </div>
-          <div style="flex: 1; height: 3px; background: ${isPaid ? 'var(--accent)' : 'var(--border)'}; margin: 0 8px 14px; border-radius: 99px;"></div>
-          <div style="text-align: center; color: ${isPaid ? 'var(--accent)' : 'var(--text-muted)'};">
-            <div style="width: 10px; height: 10px; border-radius: 50%; background: ${isPaid ? 'var(--accent)' : 'var(--border)'}; margin: 0 auto 4px;"></div>
-            <span style="font-size: 11px; font-weight: 700;">Confirmed</span>
-          </div>
-          <div style="flex: 1; height: 3px; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 8px 14px; border-radius: 99px;"></div>
-          <div style="text-align: center; color: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--text-muted)'};">
-            <div style="width: 10px; height: 10px; border-radius: 50%; background: ${o.status === 'SHIPPED' || o.status === 'DELIVERED' ? 'var(--accent)' : 'var(--border)'}; margin: 0 auto 4px;"></div>
-            <span style="font-size: 11px; font-weight: 700;">Shipped</span>
-          </div>
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
-          <div style="display: flex; gap: 10px; width: 100%; flex-wrap: wrap;">
-            <button class="order-items-toggle btn btn-outline btn-sm" style="flex: 1; min-width: 110px; font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);" onclick="const el = this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display = el.style.display === 'none' ? 'block' : 'none';" aria-label="View order items">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><polyline points="6 9 12 15 18 9"/></svg>
+        <div class="order-card-actions">
+          ${!isSingleItem ? `
+            <button class="btn btn-outline btn-sm order-items-toggle" onclick="const el=this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display=el.style.display==='none'?'block':'none';">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
               View Items
             </button>
-            <button class="btn btn-outline btn-sm download-receipt-btn" style="flex: 1; min-width: 110px; font-weight: 700; color: var(--text); border: 1.5px solid var(--border); background: var(--surface);" data-order-id="${o.orderId || o.id}" aria-label="Download Tax Invoice">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Tax Invoice
+          ` : ""}
+          <button class="btn btn-outline btn-sm download-receipt-btn" data-order-id="${o.orderId || o.id}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Invoice
+          </button>
+          ${isDelivered ? `
+            <button class="btn btn-primary btn-sm reorder-btn" data-order-id="${o.orderId || o.id}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              Buy Again
             </button>
-            <button class="btn btn-primary btn-sm reorder-btn" style="flex: 1; min-width: 110px; font-weight: 700;" data-order-id="${o.orderId || o.id}" aria-label="Reorder these items">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              Reorder
+          ` : `
+            <button class="btn btn-primary btn-sm reorder-btn" data-order-id="${o.orderId || o.id}" disabled style="opacity:0.6;cursor:default;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Track Order
             </button>
-          </div>
-          <div class="order-items-list" style="display:none; width: 100%; margin-top: 8px;">
-            ${(o.items || []).map((i) => renderOrderItem(i)).join("")}
-          </div>
+          `}
+        </div>
+
+        <div class="order-items-list" style="display:none;">
+          ${(o.items || []).map((i) => renderOrderItem(i)).join("")}
         </div>
       </div>
     </div>
@@ -198,7 +211,10 @@ function renderOrders(orders) {
         <p class="section-subtitle">Track and manage your orders</p>
       </div>
     </div>
-    <input id="searchInput" class="form-input" placeholder="Search by order ID or status..." style="margin-bottom:16px;" aria-label="Search orders" />
+    <div class="orders-search-bar">
+      <svg class="orders-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" class="orders-search-input" placeholder="Search by order number, product, or status..." aria-label="Search orders" />
+    </div>
     <div class="orders-list">${listHtml}</div>
   `;
   wireSearch();
@@ -227,35 +243,36 @@ function wireSearch() {
 }
 
 function attachReceiptListeners() {
-  document.querySelectorAll('.download-receipt-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
+  document.querySelectorAll(".download-receipt-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
       const orderId = e.currentTarget.dataset.orderId;
-      const order = allOrders.find(o => (o.orderId || o.id) === orderId);
+      const order = allOrders.find((o) => (o.orderId || o.id) === orderId);
       if (!order) return;
-      showToast(`Generating Tax Invoice for Order #${orderId}...`, "info");
+      showToast(`Generating Tax Invoice for #${friendlyOrderId(orderId)}...`, "info");
       downloadReceipt(order);
     });
   });
 }
 
 function attachReorderListeners() {
-  document.querySelectorAll('.reorder-btn').forEach(btn => {
-    btn.addEventListener('click', async (e) => {
+  document.querySelectorAll(".reorder-btn").forEach((btn) => {
+    if (btn.disabled) return;
+    btn.addEventListener("click", async (e) => {
       const orderId = e.currentTarget.dataset.orderId;
-      const order = allOrders.find(o => (o.orderId || o.id) === orderId);
+      const order = allOrders.find((o) => (o.orderId || o.id) === orderId);
       if (!order) return;
       e.currentTarget.disabled = true;
       e.currentTarget.textContent = "Adding...";
       try {
         for (const item of order.items) {
-          await api.post('/cart', { productId: item.productId, quantity: item.quantity });
+          await api.post("/cart", { productId: item.productId, quantity: item.quantity });
         }
         showToast("Items added to cart!", "success");
-        setTimeout(() => { window.location.href = '/cart.html'; }, 500);
+        setTimeout(() => { window.location.href = "/cart.html"; }, 500);
       } catch (err) {
         showToast("Failed to reorder items", "error");
         e.currentTarget.disabled = false;
-        e.currentTarget.textContent = "Reorder";
+        e.currentTarget.textContent = "Buy Again";
       }
     });
   });
@@ -273,7 +290,7 @@ async function loadHtml2Pdf() {
 }
 
 async function downloadReceipt(order) {
-  const orderId = order.orderId || order.id || 'N/A';
+  const orderId = order.orderId || order.id || "N/A";
   const shortId = orderId.length > 8 ? orderId.slice(-8).toUpperCase() : orderId.toUpperCase();
   const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const fullDate = new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -334,7 +351,7 @@ async function downloadReceipt(order) {
             <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
               <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Method:</span> <strong>${order.paymentMethod || "Online"}</strong></div>
               <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Status:</span> <strong style="color: #15803d;">PAID</strong></div>
-              <div><span style="color: #64748b; font-size: 11px;">Amount:</span> <strong style="color: #4f46e5; font-size: 13px;">₹${total.toLocaleString("en-IN")}</strong></div>
+              <div><span style="color: #64748b; font-size: 11px;">Amount:</span> <strong style="color: #4f46e5; font-size: 13px;">${formatCurrency(total)}</strong></div>
             </div>
           </div>
         </div>
@@ -350,15 +367,15 @@ async function downloadReceipt(order) {
               </tr>
             </thead>
             <tbody>
-              ${items.map(item => `
+              ${items.map((item) => `
                 <tr style="border-bottom: 1px solid #f1f5f9;">
                   <td style="padding: 16px; font-size: 13px; color: #334155;">
                     <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${item.productName || item.productId || "Product"}</div>
                     <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">SKU: ${item.productId || "-"}</div>
                   </td>
-                  <td style="text-align: right; padding: 16px; font-size: 13px; color: #334155;">₹${Number(item.price).toLocaleString("en-IN")}</td>
+                  <td style="text-align: right; padding: 16px; font-size: 13px; color: #334155;">${formatCurrency(item.price)}</td>
                   <td style="text-align: center; padding: 16px; font-size: 13px; color: #334155;"><strong>${item.quantity}</strong></td>
-                  <td style="text-align: right; padding: 16px; font-size: 13px; color: #334155;"><strong>₹${Number(item.subtotal || (item.quantity * item.price)).toLocaleString("en-IN")}</strong></td>
+                  <td style="text-align: right; padding: 16px; font-size: 13px; color: #334155;"><strong>${formatCurrency(item.subtotal || item.quantity * item.price)}</strong></td>
                 </tr>
               `).join("")}
             </tbody>
@@ -369,16 +386,16 @@ async function downloadReceipt(order) {
           <div style="width: 320px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #475569; margin-bottom: 10px;">
               <span>Subtotal (${itemCount} item${itemCount !== 1 ? "s" : ""})</span>
-              <span>₹${subtotal.toLocaleString("en-IN")}</span>
+              <span>${formatCurrency(subtotal)}</span>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #475569; margin-bottom: 10px;">
               <span>GST (18% Included)</span>
-              <span>₹${gst.toLocaleString("en-IN")}</span>
+              <span>${formatCurrency(gst)}</span>
             </div>
             <div style="height: 1px; background: #cbd5e1; margin: 12px 0;"></div>
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 800; color: #0f172a;">
               <span>GRAND TOTAL</span>
-              <span style="font-size: 20px; font-weight: 800; color: #4f46e5;">₹${total.toLocaleString("en-IN")}</span>
+              <span style="font-size: 20px; font-weight: 800; color: #4f46e5;">${formatCurrency(total)}</span>
             </div>
           </div>
         </div>
@@ -418,10 +435,10 @@ async function downloadReceipt(order) {
     const html2pdf = await loadHtml2Pdf();
     const opt = {
       margin: [10, 10, 10, 10],
-      filename: `ShopVibe-Invoice-INV-${shortId}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
+      filename: `ShopVibe-Invoice-${friendlyOrderId(orderId)}.pdf`,
+      image: { type: "jpeg", quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, logging: false, width: 800 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
     };
     await html2pdf().set(opt).from(invoiceContainer.firstElementChild).save();
     showToast("Tax Invoice downloaded successfully!", "success");
@@ -439,11 +456,13 @@ function filterOrders(query) {
   const q = query.toLowerCase().trim();
   if (!q) return allOrders;
   return allOrders
-    .filter(
-      (o) =>
-        (o.orderId || "").toLowerCase().includes(q) ||
-        (o.status || "").toLowerCase().includes(q)
-    )
+    .filter((o) => {
+      const friendlyId = friendlyOrderId(o.orderId || o.id).toLowerCase();
+      const rawId = (o.orderId || "").toLowerCase();
+      const status = (o.status || "").toLowerCase();
+      const productNames = (o.items || []).map((i) => (i.productName || "").toLowerCase()).join(" ");
+      return friendlyId.includes(q) || rawId.includes(q) || status.includes(q) || productNames.includes(q);
+    })
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
