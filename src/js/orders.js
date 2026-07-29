@@ -9,42 +9,29 @@ const contentEl = document.getElementById("ordersContent");
 const msg = document.getElementById("msg");
 
 const skOrder = `
-  <div class="skeleton-order-card">
-    <div class="skeleton-order-card-header">
-      <div class="skeleton skeleton-title" style="width:40%;"></div>
-      <div class="skeleton skeleton-badge"></div>
+  <div class="sk-order-card">
+    <div class="sk-order-header">
+      <div class="sk-row"><div class="skeleton" style="width:120px;height:16px;border-radius:6px;"></div><div class="skeleton" style="width:64px;height:20px;border-radius:99px;"></div></div>
     </div>
-    <div class="skeleton-order-card-body">
-      <div class="skeleton-order-timeline">
-        <div class="skeleton skeleton-timeline-dot"></div>
-        <div class="skeleton skeleton-timeline-line"></div>
-        <div class="skeleton skeleton-timeline-dot"></div>
-        <div class="skeleton skeleton-timeline-line"></div>
-        <div class="skeleton skeleton-timeline-dot"></div>
-      </div>
-      <div class="skeleton-order-actions">
-        <div class="skeleton skeleton-action-btn"></div>
-        <div class="skeleton skeleton-action-btn"></div>
-      </div>
+    <div class="sk-order-body">
+      <div class="sk-timeline"><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:3px;border-radius:99px;"></div><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:3px;border-radius:99px;"></div><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:3px;border-radius:99px;"></div><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div></div>
+      <div class="sk-row" style="margin-top:16px;"><div class="skeleton" style="width:80px;height:14px;border-radius:4px;"></div><div class="skeleton" style="width:50px;height:14px;border-radius:4px;"></div></div>
+      <div class="sk-row" style="margin-top:16px;gap:8px;"><div class="skeleton" style="flex:1;height:36px;border-radius:8px;"></div><div class="skeleton" style="flex:1;height:36px;border-radius:8px;"></div><div class="skeleton" style="flex:1;height:36px;border-radius:8px;"></div></div>
     </div>
   </div>`;
-const skOrders = `
-  <div class="section-header" data-reveal style="margin-top: var(--space-4); margin-bottom: var(--space-3);">
-    <div>
-      <h2 class="section-title">My Orders</h2>
-      <p class="section-subtitle">Track and manage your orders</p>
-    </div>
+
+contentEl.innerHTML = `
+  <div class="orders-page-header" data-reveal>
+    <h1 class="orders-page-title">My Orders</h1>
+    <p class="orders-page-sub">Track and manage your orders</p>
   </div>
-  <div class="skeleton skeleton-search-input" style="margin-bottom:16px;"></div>
+  <div class="skeleton" style="height:44px;border-radius:var(--radius);margin-bottom:20px;"></div>
   <div class="orders-list">${skOrder.repeat(3)}</div>
 `;
-
-contentEl.innerHTML = skOrders;
 contentEl.style.display = "";
 
 let allOrders = [];
 let productMap = {};
-let searchInput = null;
 
 await requireAuth();
 await renderNavbar("navbar");
@@ -59,136 +46,122 @@ try {
   allOrders = (res.data || []).filter(Boolean);
   allOrders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   renderOrders(allOrders);
-} catch (err) {
+} catch {
   contentEl.innerHTML = `<div class="empty-state"><p class="error">Failed to load orders.</p></div>`;
 }
 
-function formatCurrency(amount) {
+function fmt(amount) {
   return `\u20B9${Number(amount || 0).toLocaleString("en-IN")}`;
 }
 
-function friendlyOrderId(orderId) {
+function shortId(orderId) {
   if (!orderId) return "ORD-0000";
-  const raw = orderId.replace(/-/g, "");
-  const short = raw.slice(-6).toUpperCase();
-  return `ORD-${short}`;
+  return `ORD-${orderId.replace(/-/g, "").slice(-6).toUpperCase()}`;
+}
+
+function relativeDate(d) {
+  const diff = Date.now() - new Date(d).getTime();
+  const days = Math.floor(diff / 86400000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days}d ago`;
+  return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
 function renderTimeline(status) {
-  const steps = [
-    { label: "Placed", active: true },
-    { label: "Confirmed", active: ["CONFIRMED", "SHIPPED", "DELIVERED"].includes(status) },
-    { label: "Shipped", active: ["SHIPPED", "DELIVERED"].includes(status) },
-    { label: "Delivered", active: status === "DELIVERED" },
-  ];
-  const activeIdx = steps.findLastIndex((s) => s.active);
+  const steps = ["Placed", "Confirmed", "Shipped", "Delivered"];
+  const activeMap = {
+    PENDING: 0,
+    CONFIRMED: 1,
+    SHIPPED: 2,
+    DELIVERED: 3,
+  };
+  const active = activeMap[status] ?? 0;
 
   return `
-    <div class="order-timeline">
-      ${steps
-        .map((step, i) => {
-          const isActive = i <= activeIdx;
-          const isLast = i === steps.length - 1;
-          return `
-            <div class="timeline-step ${isActive ? "active" : ""}">
-              <div class="timeline-dot"></div>
-              <span class="timeline-label">${step.label}</span>
-            </div>
-            ${isLast ? "" : `<div class="timeline-connector ${i < activeIdx ? "active" : ""}"></div>`}
-          `;
-        })
-        .join("")}
-    </div>
-  `;
+    <div class="od-timeline" role="list" aria-label="Order progress">
+      ${steps.map((label, i) => `
+        <div class="od-tl-step${i <= active ? " active" : ""}" role="listitem">
+          <div class="od-tl-dot"></div>
+          <span class="od-tl-label">${label}</span>
+        </div>
+        ${i < steps.length - 1 ? `<div class="od-tl-line${i < active ? " active" : ""}"></div>` : ""}
+      `).join("")}
+    </div>`;
 }
 
-function renderOrderItem(item) {
+function renderItem(item) {
   const prod = productMap[item.productId] || {};
-  const prodImages = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.imageUrl ? [prod.imageUrl] : []);
-  const itemImages = (item.imageUrls && item.imageUrls.length > 0) ? item.imageUrls : (item.imageUrl ? [item.imageUrl] : []);
-  const imgUrl = itemImages[0] || prodImages[0] || "/placeholder.svg";
-  const prodUrl = `/product.html?id=${item.productId}`;
+  const itemImgs = item.imageUrls?.length ? item.imageUrls : item.imageUrl ? [item.imageUrl] : [];
+  const prodImgs = prod.imageUrls?.length ? prod.imageUrls : prod.imageUrl ? [prod.imageUrl] : [];
+  const img = itemImgs[0] || prodImgs[0] || "/placeholder.svg";
+  const href = `/product.html?id=${item.productId}`;
 
   return `
-    <div class="order-item-row" onclick="window.location.href='${prodUrl}'">
-      <a href="${prodUrl}" onclick="event.stopPropagation();" class="order-item-img-link">
-        <img src="${imgUrl}" alt="${item.productName || "Product"}" class="order-item-img" onerror="this.src='/placeholder.svg'" />
-      </a>
-      <div class="order-item-details">
-        <a href="${prodUrl}" onclick="event.stopPropagation();" class="order-item-name">${item.productName || item.productId}</a>
-        <span class="order-item-qty">Qty: ${item.quantity}</span>
+    <a href="${href}" class="od-item" onclick="event.stopPropagation();">
+      <img src="${img}" alt="${item.productName || "Product"}" class="od-item-img" loading="lazy" onerror="this.src='/placeholder.svg'" />
+      <div class="od-item-info">
+        <span class="od-item-name">${item.productName || item.productId}</span>
+        <span class="od-item-meta">Qty: ${item.quantity}</span>
       </div>
-      <span class="order-item-price">${formatCurrency(item.subtotal || item.quantity * item.price)}</span>
-    </div>
-  `;
+      <span class="od-item-price">${fmt(item.subtotal || item.quantity * item.price)}</span>
+    </a>`;
 }
 
-function renderOrderCard(o) {
-  const status = (o.status || "PENDING").toUpperCase();
-  const formattedDate = new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-  const totalItemsCount = (o.items || []).reduce((sum, item) => sum + (item.quantity || 1), 0);
-  const isDelivered = status === "DELIVERED";
-  const isSingleItem = (o.items || []).length === 1;
+function renderCard(o) {
+  const st = (o.status || "PENDING").toUpperCase();
+  const items = o.items || [];
+  const count = items.reduce((s, i) => s + (i.quantity || 1), 0);
+  const isDelivered = st === "DELIVERED";
+  const isSingle = items.length <= 1;
 
   return `
-    <div class="order-card">
-      <div class="order-card-header">
-        <div class="order-card-header-left">
-          <span class="order-id">#${friendlyOrderId(o.orderId || o.id)}</span>
-          <span class="order-date">${formattedDate}</span>
+    <article class="od-card">
+      <header class="od-card-head">
+        <div class="od-card-head-left">
+          <span class="od-card-id">#${shortId(o.orderId || o.id)}</span>
+          <time class="od-card-date">${relativeDate(o.createdAt)}</time>
         </div>
-        <span class="badge badge-${status.toLowerCase()}">${status}</span>
-      </div>
+        <span class="od-badge od-badge--${st.toLowerCase()}">${st}</span>
+      </header>
 
-      <div class="order-card-body">
-        ${renderTimeline(status)}
+      <div class="od-card-body">
+        ${renderTimeline(st)}
 
-        <div class="order-card-meta">
-          <span class="order-meta-amount">${formatCurrency(o.totalAmount)}</span>
-          <span class="order-meta-sep">&middot;</span>
-          <span class="order-meta-items">${totalItemsCount} item${totalItemsCount !== 1 ? "s" : ""}</span>
-        </div>
-
-        <div class="order-card-actions">
-          ${!isSingleItem ? `
-            <button class="btn btn-outline btn-sm order-items-toggle" onclick="const el=this.closest('.order-card-body').querySelector('.order-items-list'); el.style.display=el.style.display==='none'?'block':'none';">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-              View Items
-            </button>
-          ` : ""}
-          <button class="btn btn-outline btn-sm download-receipt-btn" data-order-id="${o.orderId || o.id}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Invoice
-          </button>
-          ${isDelivered ? `
-            <button class="btn btn-primary btn-sm reorder-btn" data-order-id="${o.orderId || o.id}">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-              Buy Again
-            </button>
-          ` : `
-            <button class="btn btn-primary btn-sm reorder-btn" data-order-id="${o.orderId || o.id}" disabled style="opacity:0.6;cursor:default;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              Track Order
-            </button>
-          `}
+        <div class="od-card-meta">
+          <span class="od-meta-total">${fmt(o.totalAmount)}</span>
+          <span class="od-meta-sep">&middot;</span>
+          <span class="od-meta-count">${count} item${count !== 1 ? "s" : ""}</span>
         </div>
 
-        <div class="order-items-list" ${isSingleItem ? '' : 'style="display:none;"'}>
-          ${(o.items || []).map((i) => renderOrderItem(i)).join("")}
+        <div class="od-card-actions">
+          ${!isSingle ? `<button class="od-btn od-btn--ghost od-items-toggle" aria-expanded="false" onclick="
+            const list=this.closest('.od-card-body').querySelector('.od-items');
+            const open=list.style.display==='block';
+            list.style.display=open?'none':'block';
+            this.setAttribute('aria-expanded',!open);
+            this.querySelector('.od-btn-label').textContent=open?'View Items':'Hide Items';
+          "><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg><span class="od-btn-label">View Items</span></button>` : ""}
+          <button class="od-link-btn od-dl-invoice" data-oid="${o.orderId || o.id}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Invoice</button>
+          ${isDelivered
+            ? `<button class="od-btn od-btn--primary od-reorder" data-oid="${o.orderId || o.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Buy Again</button>`
+            : ""
+          }
+        </div>
+
+        <div class="od-items" ${isSingle ? "" : 'style="display:none"'}>
+          ${items.map(renderItem).join("")}
         </div>
       </div>
-    </div>
-  `;
+    </article>`;
 }
 
 function renderOrders(orders) {
   if (!orders.length) {
     contentEl.innerHTML = `
-      <div class="section-header" data-reveal>
-        <div>
-          <h2 class="section-title">My Orders</h2>
-          <p class="section-subtitle">Track and manage your orders</p>
-        </div>
+      <div class="orders-page-header" data-reveal>
+        <h1 class="orders-page-title">My Orders</h1>
+        <p class="orders-page-sub">Track and manage your orders</p>
       </div>
       <div class="empty-state">
         <div class="empty-state-icon">
@@ -201,77 +174,73 @@ function renderOrders(orders) {
     return;
   }
 
-  const listHtml = orders.map((o) => renderOrderCard(o)).join("");
   contentEl.classList.add("content-loaded");
-
   contentEl.innerHTML = `
-    <div class="section-header" data-reveal style="margin-top: var(--space-4); margin-bottom: var(--space-3);">
-      <div>
-        <h2 class="section-title">My Orders</h2>
-        <p class="section-subtitle">Track and manage your orders</p>
-      </div>
+    <div class="orders-page-header" data-reveal>
+      <h1 class="orders-page-title">My Orders</h1>
+      <p class="orders-page-sub">Track and manage your orders</p>
     </div>
-    <div class="orders-search-bar">
-      <input id="searchInput" class="orders-search-input" type="search" placeholder="Search by order number, product, or status..." aria-label="Search orders" />
+    <div class="od-search">
+      <input id="searchInput" class="od-search-input" type="search" placeholder="Search orders..." aria-label="Search orders" />
     </div>
-    <div class="orders-list">${listHtml}</div>
-  `;
+    <div class="orders-list">${orders.map(renderCard).join("")}</div>`;
+
   wireSearch();
-  attachReorderListeners();
-  attachReceiptListeners();
+  wireReorder();
+  wireInvoice();
 }
 
 function wireSearch() {
-  searchInput = document.getElementById("searchInput");
-  if (!searchInput) return;
-  searchInput.addEventListener("input", () => {
-    const filtered = filterOrders(searchInput.value);
-    const listEl = contentEl.querySelector(".orders-list");
-    if (!listEl) return;
-    if (filtered.length === 0) {
-      listEl.innerHTML = `
-        <div class="empty-state">
-          <p style="color:var(--text-muted);padding:20px 0;">No matching orders found.</p>
-        </div>`;
-    } else {
-      listEl.innerHTML = filtered.map((o) => renderOrderCard(o)).join("");
-      attachReorderListeners();
-      attachReceiptListeners();
-    }
+  const el = document.getElementById("searchInput");
+  if (!el) return;
+  el.addEventListener("input", () => {
+    const q = el.value.toLowerCase().trim();
+    const filtered = q ? allOrders.filter((o) => {
+      const id = shortId(o.orderId || o.id).toLowerCase();
+      const raw = (o.orderId || "").toLowerCase();
+      const st = (o.status || "").toLowerCase();
+      const names = (o.items || []).map((i) => (i.productName || "").toLowerCase()).join(" ");
+      return id.includes(q) || raw.includes(q) || st.includes(q) || names.includes(q);
+    }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)) : allOrders;
+
+    const list = contentEl.querySelector(".orders-list");
+    if (!list) return;
+    list.innerHTML = filtered.length
+      ? filtered.map(renderCard).join("")
+      : `<div class="empty-state"><p style="color:var(--text-muted);padding:32px 0;">No matching orders found.</p></div>`;
+    wireReorder();
+    wireInvoice();
   });
 }
 
-function attachReceiptListeners() {
-  document.querySelectorAll(".download-receipt-btn").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      const orderId = e.currentTarget.dataset.orderId;
-      const order = allOrders.find((o) => (o.orderId || o.id) === orderId);
+function wireInvoice() {
+  contentEl.querySelectorAll(".od-dl-invoice").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const order = allOrders.find((o) => (o.orderId || o.id) === btn.dataset.oid);
       if (!order) return;
-      showToast(`Generating Tax Invoice for #${friendlyOrderId(orderId)}...`, "info");
+      showToast(`Generating Tax Invoice for #${shortId(btn.dataset.oid)}...`, "info");
       downloadReceipt(order);
     });
   });
 }
 
-function attachReorderListeners() {
-  document.querySelectorAll(".reorder-btn").forEach((btn) => {
-    if (btn.disabled) return;
-    btn.addEventListener("click", async (e) => {
-      const orderId = e.currentTarget.dataset.orderId;
-      const order = allOrders.find((o) => (o.orderId || o.id) === orderId);
+function wireReorder() {
+  contentEl.querySelectorAll(".od-reorder").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const order = allOrders.find((o) => (o.orderId || o.id) === btn.dataset.oid);
       if (!order) return;
-      e.currentTarget.disabled = true;
-      e.currentTarget.textContent = "Adding...";
+      btn.disabled = true;
+      btn.innerHTML = `<span class="od-spinner"></span>Adding...`;
       try {
         for (const item of order.items) {
           await api.post("/cart", { productId: item.productId, quantity: item.quantity });
         }
         showToast("Items added to cart!", "success");
         setTimeout(() => { window.location.href = "/cart.html"; }, 500);
-      } catch (err) {
+      } catch {
         showToast("Failed to reorder items", "error");
-        e.currentTarget.disabled = false;
-        e.currentTarget.textContent = "Buy Again";
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Buy Again`;
       }
     });
   });
@@ -290,7 +259,7 @@ async function loadHtml2Pdf() {
 
 async function downloadReceipt(order) {
   const orderId = order.orderId || order.id || "N/A";
-  const shortId = orderId.length > 8 ? orderId.slice(-8).toUpperCase() : orderId.toUpperCase();
+  const short = orderId.length > 8 ? orderId.slice(-8).toUpperCase() : orderId.toUpperCase();
   const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const fullDate = new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
   const total = Number(order.totalAmount || 0);
@@ -299,170 +268,47 @@ async function downloadReceipt(order) {
   const items = order.items || [];
   const itemCount = items.length;
 
-  const invoiceContainer = document.createElement("div");
-  invoiceContainer.style.position = "fixed";
-  invoiceContainer.style.left = "-9999px";
-  invoiceContainer.style.top = "-9999px";
-  invoiceContainer.style.width = "800px";
-  invoiceContainer.style.background = "#ffffff";
-
-  invoiceContainer.innerHTML = `
-    <div style="width: 800px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif; color: #0f172a; overflow: hidden; box-sizing: border-box;">
-      <div style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); color: #ffffff; padding: 32px; display: flex; justify-content: space-between; align-items: flex-start;">
-        <div>
-          <div style="font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: #ffffff; line-height: 1.1;">ShopVibe</div>
-          <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #c7d2fe; margin-top: 6px;">PREMIUM SHOPPING EXPERIENCE</div>
-          <div style="font-size: 12px; color: #e0e7ff; margin-top: 10px; line-height: 1.4;">
-            deva.s.professional@gmail.com<br/>
-            +91 93630 90510
-          </div>
-        </div>
-        <div style="text-align: right;">
-          <div style="font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: #ffffff; text-transform: uppercase;">TAX INVOICE</div>
-          <div style="font-size: 13px; font-weight: 600; color: #c7d2fe; margin-top: 4px;">INV-${shortId}</div>
-          <div style="font-size: 12px; color: #e0e7ff; margin-top: 2px;">Date: ${orderDate}</div>
-          <div style="font-size: 12px; color: #e0e7ff;">${itemCount} item${itemCount !== 1 ? "s" : ""}</div>
-        </div>
+  const c = document.createElement("div");
+  c.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:800px;background:#fff";
+  c.innerHTML = `
+    <div style="width:800px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;font-family:'Plus Jakarta Sans','Inter',-apple-system,sans-serif;color:#0f172a;overflow:hidden;box-sizing:border-box">
+      <div style="background:linear-gradient(135deg,#4f46e5 0%,#4338ca 100%);color:#fff;padding:32px;display:flex;justify-content:space-between;align-items:flex-start">
+        <div><div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">ShopVibe</div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;margin-top:6px">PREMIUM SHOPPING EXPERIENCE</div><div style="font-size:12px;color:#e0e7ff;margin-top:10px;line-height:1.4">deva.s.professional@gmail.com<br/>+91 93630 90510</div></div>
+        <div style="text-align:right"><div style="font-size:22px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">TAX INVOICE</div><div style="font-size:13px;font-weight:600;color:#c7d2fe;margin-top:4px">INV-${short}</div><div style="font-size:12px;color:#e0e7ff;margin-top:2px">Date: ${orderDate}</div><div style="font-size:12px;color:#e0e7ff">${itemCount} item${itemCount !== 1 ? "s" : ""}</div></div>
       </div>
-
-      <div style="padding: 32px;">
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px;">
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Billed To</div>
-            <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
-              <strong style="font-size: 13px; color: #0f172a; display: block; margin-bottom: 4px;">Customer Order</strong>
-              <span style="color: #475569; word-break: break-word;">${order.shippingAddress || "Standard Shipping Address"}</span>
-            </div>
-          </div>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Order Details</div>
-            <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
-              <div style="margin-bottom: 6px;">
-                <span style="color: #64748b; font-size: 11px;">Order ID:</span>
-                <span style="font-family: monospace; font-size: 11px; font-weight: 700; color: #0f172a; word-break: break-all; display: block; margin-top: 2px;">${orderId}</span>
-              </div>
-              <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Date:</span> <strong>${fullDate}</strong></div>
-              <div><span style="color: #64748b; font-size: 11px;">Status:</span> <span style="display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; background: #dcfce7; color: #15803d; text-transform: uppercase;">${order.status || "CONFIRMED"}</span></div>
-            </div>
-          </div>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Payment Information</div>
-            <div style="font-size: 12px; color: #1e293b; line-height: 1.6;">
-              <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Method:</span> <strong>${order.paymentMethod || "Online"}</strong></div>
-              <div style="margin-bottom: 4px;"><span style="color: #64748b; font-size: 11px;">Status:</span> <strong style="color: #15803d;">PAID</strong></div>
-              <div><span style="color: #64748b; font-size: 11px;">Amount:</span> <strong style="color: #4f46e5; font-size: 13px;">${formatCurrency(total)}</strong></div>
-            </div>
-          </div>
+      <div style="padding:32px">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Billed To</div><div style="font-size:12px;color:#1e293b;line-height:1.6"><strong style="font-size:13px;color:#0f172a;display:block;margin-bottom:4px">Customer Order</strong><span style="color:#475569;word-break:break-word">${order.shippingAddress || "Standard Shipping Address"}</span></div></div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Order Details</div><div style="font-size:12px;color:#1e293b;line-height:1.6"><div style="margin-bottom:6px"><span style="color:#64748b;font-size:11px">Order ID:</span><span style="font-family:monospace;font-size:11px;font-weight:700;color:#0f172a;word-break:break-all;display:block;margin-top:2px">${orderId}</span></div><div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Date:</span> <strong>${fullDate}</strong></div><div><span style="color:#64748b;font-size:11px">Status:</span> <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;background:#dcfce7;color:#15803d;text-transform:uppercase">${order.status || "CONFIRMED"}</span></div></div></div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Payment Information</div><div style="font-size:12px;color:#1e293b;line-height:1.6"><div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Method:</span> <strong>${order.paymentMethod || "Online"}</strong></div><div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Status:</span> <strong style="color:#15803d">PAID</strong></div><div><span style="color:#64748b;font-size:11px">Amount:</span> <strong style="color:#4f46e5;font-size:13px">${fmt(total)}</strong></div></div></div>
         </div>
-
-        <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; margin-bottom: 24px;">
-          <table style="width: 100%; border-collapse: collapse;">
-            <thead>
-              <tr style="background: #f1f5f9;">
-                <th style="text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0;">Product Details</th>
-                <th style="text-align: right; padding: 12px 16px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0;">Price</th>
-                <th style="text-align: center; padding: 12px 16px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0;">Qty</th>
-                <th style="text-align: right; padding: 12px 16px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0;">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${items.map((item) => `
-                <tr style="border-bottom: 1px solid #f1f5f9;">
-                  <td style="padding: 16px; font-size: 13px; color: #334155;">
-                    <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${item.productName || item.productId || "Product"}</div>
-                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">SKU: ${item.productId || "-"}</div>
-                  </td>
-                  <td style="text-align: right; padding: 16px; font-size: 13px; color: #334155;">${formatCurrency(item.price)}</td>
-                  <td style="text-align: center; padding: 16px; font-size: 13px; color: #334155;"><strong>${item.quantity}</strong></td>
-                  <td style="text-align: right; padding: 16px; font-size: 13px; color: #334155;"><strong>${formatCurrency(item.subtotal || item.quantity * item.price)}</strong></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
+        <div style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:24px">
+          <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f1f5f9"><th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Product Details</th><th style="text-align:right;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Price</th><th style="text-align:center;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Qty</th><th style="text-align:right;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Amount</th></tr></thead><tbody>${items.map((i) => `<tr style="border-bottom:1px solid #f1f5f9"><td style="padding:16px;font-size:13px;color:#334155"><div style="font-size:14px;font-weight:700;color:#0f172a">${i.productName || i.productId || "Product"}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">SKU: ${i.productId || "-"}</div></td><td style="text-align:right;padding:16px;font-size:13px;color:#334155">${fmt(i.price)}</td><td style="text-align:center;padding:16px;font-size:13px;color:#334155"><strong>${i.quantity}</strong></td><td style="text-align:right;padding:16px;font-size:13px;color:#334155"><strong>${fmt(i.subtotal || i.quantity * i.price)}</strong></td></tr>`).join("")}</tbody></table>
         </div>
-
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 32px;">
-          <div style="width: 320px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #475569; margin-bottom: 10px;">
-              <span>Subtotal (${itemCount} item${itemCount !== 1 ? "s" : ""})</span>
-              <span>${formatCurrency(subtotal)}</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #475569; margin-bottom: 10px;">
-              <span>GST (18% Included)</span>
-              <span>${formatCurrency(gst)}</span>
-            </div>
-            <div style="height: 1px; background: #cbd5e1; margin: 12px 0;"></div>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 800; color: #0f172a;">
-              <span>GRAND TOTAL</span>
-              <span style="font-size: 20px; font-weight: 800; color: #4f46e5;">${formatCurrency(total)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 24px; border-top: 1px solid #e2e8f0; margin-bottom: 24px;">
-          <div>
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Terms & Conditions</div>
-            <ul style="font-size: 12px; color: #64748b; list-style: none; padding: 0;">
-              <li style="margin-bottom: 4px;">1. This is a computer-generated invoice requiring no signature.</li>
-              <li style="margin-bottom: 4px;">2. Prices are inclusive of all applicable taxes.</li>
-              <li style="margin-bottom: 4px;">3. Returns accepted within 7 days of delivery.</li>
-              <li style="margin-bottom: 4px;">4. Subject to ShopVibe jurisdiction.</li>
-            </ul>
-          </div>
-          <div>
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px;">Need Assistance?</div>
-            <ul style="font-size: 12px; color: #64748b; list-style: none; padding: 0;">
-              <li style="margin-bottom: 4px;">Email: deva.s.professional@gmail.com</li>
-              <li style="margin-bottom: 4px;">Phone: +91 93630 90510</li>
-              <li style="margin-bottom: 4px;">Instagram: @devzz_21</li>
-              <li style="margin-bottom: 4px;">LinkedIn: linkedin.com/in/deva21</li>
-            </ul>
-          </div>
-        </div>
-
-        <div style="text-align: center; padding-top: 20px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #94a3b8;">
-          ShopVibe &nbsp;|&nbsp; Designed & Developed by Deva S &nbsp;|&nbsp; ${new Date().getFullYear()} All rights reserved.
-        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:32px"><div style="width:320px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#475569;margin-bottom:10px"><span>Subtotal (${itemCount} item${itemCount !== 1 ? "s" : ""})</span><span>${fmt(subtotal)}</span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#475569;margin-bottom:10px"><span>GST (18% Included)</span><span>${fmt(gst)}</span></div><div style="height:1px;background:#cbd5e1;margin:12px 0"></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800;color:#0f172a"><span>GRAND TOTAL</span><span style="font-size:20px;font-weight:800;color:#4f46e5">${fmt(total)}</span></div></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:24px;border-top:1px solid #e2e8f0;margin-bottom:24px"><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Terms & Conditions</div><ul style="font-size:12px;color:#64748b;list-style:none;padding:0"><li style="margin-bottom:4px">1. This is a computer-generated invoice requiring no signature.</li><li style="margin-bottom:4px">2. Prices are inclusive of all applicable taxes.</li><li style="margin-bottom:4px">3. Returns accepted within 7 days of delivery.</li><li style="margin-bottom:4px">4. Subject to ShopVibe jurisdiction.</li></ul></div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Need Assistance?</div><ul style="font-size:12px;color:#64748b;list-style:none;padding:0"><li style="margin-bottom:4px">Email: deva.s.professional@gmail.com</li><li style="margin-bottom:4px">Phone: +91 93630 90510</li><li style="margin-bottom:4px">Instagram: @devzz_21</li><li style="margin-bottom:4px">LinkedIn: linkedin.com/in/deva21</li></ul></div></div>
+        <div style="text-align:center;padding-top:20px;border-top:1px dashed #cbd5e1;font-size:12px;color:#94a3b8">ShopVibe &nbsp;|&nbsp; Designed & Developed by Deva S &nbsp;|&nbsp; ${new Date().getFullYear()} All rights reserved.</div>
       </div>
-    </div>
-  `;
+    </div>`;
 
-  document.body.appendChild(invoiceContainer);
+  document.body.appendChild(c);
   showToast("Downloading Tax Invoice PDF...", "info");
-
   try {
     const html2pdf = await loadHtml2Pdf();
-    const opt = {
+    await html2pdf().set({
       margin: [10, 10, 10, 10],
-      filename: `ShopVibe-Invoice-${friendlyOrderId(orderId)}.pdf`,
+      filename: `ShopVibe-Invoice-${shortId(orderId)}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, logging: false, width: 800 },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-    };
-    await html2pdf().set(opt).from(invoiceContainer.firstElementChild).save();
-    showToast("Tax Invoice downloaded successfully!", "success");
+    }).from(c.firstElementChild).save();
+    showToast("Tax Invoice downloaded!", "success");
   } catch (err) {
-    console.error("Direct PDF download failed:", err);
-    showToast("Failed to generate PDF download.", "error");
+    console.error("PDF download failed:", err);
+    showToast("Failed to generate PDF.", "error");
   } finally {
-    if (invoiceContainer.parentNode) {
-      document.body.removeChild(invoiceContainer);
-    }
+    c.parentNode?.removeChild(c);
   }
-}
-
-function filterOrders(query) {
-  const q = query.toLowerCase().trim();
-  if (!q) return allOrders;
-  return allOrders
-    .filter((o) => {
-      const friendlyId = friendlyOrderId(o.orderId || o.id).toLowerCase();
-      const rawId = (o.orderId || "").toLowerCase();
-      const status = (o.status || "").toLowerCase();
-      const productNames = (o.items || []).map((i) => (i.productName || "").toLowerCase()).join(" ");
-      return friendlyId.includes(q) || rawId.includes(q) || status.includes(q) || productNames.includes(q);
-    })
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
 renderFooter();
