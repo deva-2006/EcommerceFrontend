@@ -269,9 +269,9 @@ async function downloadReceipt(order) {
   const itemCount = items.length;
 
   const c = document.createElement("div");
-  c.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:800px;background:#fff";
+  c.style.cssText = "position:fixed;left:-9999px;top:0;width:794px;background:#fff;z-index:-9999;";
   c.innerHTML = `
-    <div style="width:800px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;font-family:'Plus Jakarta Sans','Inter',-apple-system,sans-serif;color:#0f172a;overflow:hidden;box-sizing:border-box">
+    <div style="width:794px;min-height:1050px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;font-family:'Plus Jakarta Sans','Inter',-apple-system,sans-serif;color:#0f172a;overflow:hidden;box-sizing:border-box">
       <div style="background:linear-gradient(135deg,#4f46e5 0%,#4338ca 100%);color:#fff;padding:32px;display:flex;justify-content:space-between;align-items:flex-start">
         <div><div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">ShopVibe</div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;margin-top:6px">PREMIUM SHOPPING EXPERIENCE</div><div style="font-size:12px;color:#e0e7ff;margin-top:10px;line-height:1.4">deva.s.professional@gmail.com<br/>+91 93630 90510</div></div>
         <div style="text-align:right"><div style="font-size:22px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">TAX INVOICE</div><div style="font-size:13px;font-weight:600;color:#c7d2fe;margin-top:4px">INV-${short}</div><div style="font-size:12px;color:#e0e7ff;margin-top:2px">Date: ${orderDate}</div><div style="font-size:12px;color:#e0e7ff">${itemCount} item${itemCount !== 1 ? "s" : ""}</div></div>
@@ -296,11 +296,12 @@ async function downloadReceipt(order) {
   try {
     const html2pdf = await loadHtml2Pdf();
     await html2pdf().set({
-      margin: [10, 10, 10, 10],
+      margin: [5, 5, 5, 5],
       filename: `ShopVibe-Invoice-${shortId(orderId)}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, width: 800 },
+      html2canvas: { scale: 2, useCORS: true, logging: false, width: 794, windowWidth: 794 },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
     }).from(c.firstElementChild).save();
     showToast("Tax Invoice downloaded!", "success");
   } catch (err) {
