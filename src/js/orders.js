@@ -375,11 +375,19 @@ async function downloadReceipt(order) {
     const html2pdf = await loadHtml2Pdf();
     const targetEl = invoiceContainer.firstElementChild;
     const opt = {
-      margin: 10,
+      margin: 0,
       filename: `ShopVibe-Invoice-${shortId(orderId)}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, width: 800, windowWidth: 800 },
-      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true, 
+        logging: false, 
+        width: 800, 
+        windowWidth: 800,
+        scrollX: 0,
+        scrollY: 0
+      },
+      jsPDF: { unit: "px", format: [800, 1130], orientation: "portrait" }
     };
     await html2pdf().set(opt).from(targetEl).save();
     showToast("Tax Invoice downloaded!", "success");
