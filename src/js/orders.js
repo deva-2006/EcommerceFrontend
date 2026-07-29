@@ -268,136 +268,46 @@ async function downloadReceipt(order) {
   const items = order.items || [];
   const itemCount = items.length;
 
-  const invoiceContainer = document.createElement("div");
-  invoiceContainer.style.cssText = "position:absolute;left:-9999px;top:0;width:800px;background:#fff;z-index:-9999;";
-  invoiceContainer.innerHTML = `
-    <div style="width:800px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;font-family:'Plus Jakarta Sans','Inter',-apple-system,sans-serif;color:#0f172a;overflow:hidden;box-sizing:border-box">
+  const c = document.createElement("div");
+  c.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:800px;background:#fff";
+  c.innerHTML = `
+    <div style="width:800px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;font-family:'Plus Jakarta Sans','Inter',-apple-system,sans-serif;color:#0f172a;overflow:hidden;box-sizing:border-box">
       <div style="background:linear-gradient(135deg,#4f46e5 0%,#4338ca 100%);color:#fff;padding:32px;display:flex;justify-content:space-between;align-items:flex-start">
-        <div>
-          <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">ShopVibe</div>
-          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;margin-top:6px">PREMIUM SHOPPING EXPERIENCE</div>
-          <div style="font-size:12px;color:#e0e7ff;margin-top:10px;line-height:1.4">deva.s.professional@gmail.com<br/>+91 93630 90510</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:22px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">TAX INVOICE</div>
-          <div style="font-size:13px;font-weight:600;color:#c7d2fe;margin-top:4px">INV-${short}</div>
-          <div style="font-size:12px;color:#e0e7ff;margin-top:2px">Date: ${orderDate}</div>
-          <div style="font-size:12px;color:#e0e7ff">${itemCount} item${itemCount !== 1 ? "s" : ""}</div>
-        </div>
+        <div><div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">ShopVibe</div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;margin-top:6px">PREMIUM SHOPPING EXPERIENCE</div><div style="font-size:12px;color:#e0e7ff;margin-top:10px;line-height:1.4">deva.s.professional@gmail.com<br/>+91 93630 90510</div></div>
+        <div style="text-align:right"><div style="font-size:22px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">TAX INVOICE</div><div style="font-size:13px;font-weight:600;color:#c7d2fe;margin-top:4px">INV-${short}</div><div style="font-size:12px;color:#e0e7ff;margin-top:2px">Date: ${orderDate}</div><div style="font-size:12px;color:#e0e7ff">${itemCount} item${itemCount !== 1 ? "s" : ""}</div></div>
       </div>
       <div style="padding:32px">
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px">
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Billed To</div>
-            <div style="font-size:12px;color:#1e293b;line-height:1.6">
-              <strong style="font-size:13px;color:#0f172a;display:block;margin-bottom:4px">Customer Order</strong>
-              <span style="color:#475569;word-break:break-word">${order.shippingAddress || "Standard Shipping Address"}</span>
-            </div>
-          </div>
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Order Details</div>
-            <div style="font-size:12px;color:#1e293b;line-height:1.6">
-              <div style="margin-bottom:6px"><span style="color:#64748b;font-size:11px">Order ID:</span><span style="font-family:monospace;font-size:11px;font-weight:700;color:#0f172a;word-break:break-all;display:block;margin-top:2px">${orderId}</span></div>
-              <div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Date:</span> <strong>${fullDate}</strong></div>
-              <div><span style="color:#64748b;font-size:11px">Status:</span> <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;background:#dcfce7;color:#15803d;text-transform:uppercase">${order.status || "CONFIRMED"}</span></div>
-            </div>
-          </div>
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Payment Information</div>
-            <div style="font-size:12px;color:#1e293b;line-height:1.6">
-              <div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Method:</span> <strong>${order.paymentMethod || "Online"}</strong></div>
-              <div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Status:</span> <strong style="color:#15803d">PAID</strong></div>
-              <div><span style="color:#64748b;font-size:11px">Amount:</span> <strong style="color:#4f46e5;font-size:13px">${fmt(total)}</strong></div>
-            </div>
-          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Billed To</div><div style="font-size:12px;color:#1e293b;line-height:1.6"><strong style="font-size:13px;color:#0f172a;display:block;margin-bottom:4px">Customer Order</strong><span style="color:#475569;word-break:break-word">${order.shippingAddress || "Standard Shipping Address"}</span></div></div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Order Details</div><div style="font-size:12px;color:#1e293b;line-height:1.6"><div style="margin-bottom:6px"><span style="color:#64748b;font-size:11px">Order ID:</span><span style="font-family:monospace;font-size:11px;font-weight:700;color:#0f172a;word-break:break-all;display:block;margin-top:2px">${orderId}</span></div><div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Date:</span> <strong>${fullDate}</strong></div><div><span style="color:#64748b;font-size:11px">Status:</span> <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;background:#dcfce7;color:#15803d;text-transform:uppercase">${order.status || "CONFIRMED"}</span></div></div></div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Payment Information</div><div style="font-size:12px;color:#1e293b;line-height:1.6"><div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Method:</span> <strong>${order.paymentMethod || "Online"}</strong></div><div style="margin-bottom:4px"><span style="color:#64748b;font-size:11px">Status:</span> <strong style="color:#15803d">PAID</strong></div><div><span style="color:#64748b;font-size:11px">Amount:</span> <strong style="color:#4f46e5;font-size:13px">${fmt(total)}</strong></div></div></div>
         </div>
         <div style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:24px">
-          <table style="width:100%;border-collapse:collapse">
-            <thead>
-              <tr style="background:#f1f5f9">
-                <th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Product Details</th>
-                <th style="text-align:right;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Price</th>
-                <th style="text-align:center;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Qty</th>
-                <th style="text-align:right;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${items.map((i) => `
-                <tr style="border-bottom:1px solid #f1f5f9">
-                  <td style="padding:16px;font-size:13px;color:#334155">
-                    <div style="font-size:14px;font-weight:700;color:#0f172a">${i.productName || i.productId || "Product"}</div>
-                    <div style="font-size:11px;color:#94a3b8;margin-top:2px">SKU: ${i.productId || "-"}</div>
-                  </td>
-                  <td style="text-align:right;padding:16px;font-size:13px;color:#334155">${fmt(i.price)}</td>
-                  <td style="text-align:center;padding:16px;font-size:13px;color:#334155"><strong>${i.quantity}</strong></td>
-                  <td style="text-align:right;padding:16px;font-size:13px;color:#334155"><strong>${fmt(i.subtotal || i.quantity * i.price)}</strong></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
+          <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f1f5f9"><th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Product Details</th><th style="text-align:right;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Price</th><th style="text-align:center;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Qty</th><th style="text-align:right;padding:12px 16px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e8f0">Amount</th></tr></thead><tbody>${items.map((i) => `<tr style="border-bottom:1px solid #f1f5f9"><td style="padding:16px;font-size:13px;color:#334155"><div style="font-size:14px;font-weight:700;color:#0f172a">${i.productName || i.productId || "Product"}</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">SKU: ${i.productId || "-"}</div></td><td style="text-align:right;padding:16px;font-size:13px;color:#334155">${fmt(i.price)}</td><td style="text-align:center;padding:16px;font-size:13px;color:#334155"><strong>${i.quantity}</strong></td><td style="text-align:right;padding:16px;font-size:13px;color:#334155"><strong>${fmt(i.subtotal || i.quantity * i.price)}</strong></td></tr>`).join("")}</tbody></table>
         </div>
-        <div style="display:flex;justify-content:flex-end;margin-bottom:32px">
-          <div style="width:320px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#475569;margin-bottom:10px"><span>Subtotal (${itemCount} item${itemCount !== 1 ? "s" : ""})</span><span>${fmt(subtotal)}</span></div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#475569;margin-bottom:10px"><span>GST (18% Included)</span><span>${fmt(gst)}</span></div>
-            <div style="height:1px;background:#cbd5e1;margin:12px 0"></div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800;color:#0f172a"><span>GRAND TOTAL</span><span style="font-size:20px;font-weight:800;color:#4f46e5">${fmt(total)}</span></div>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:24px;border-top:1px solid #e2e8f0;margin-bottom:24px">
-          <div>
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Terms & Conditions</div>
-            <ul style="font-size:12px;color:#64748b;list-style:none;padding:0">
-              <li style="margin-bottom:4px">1. This is a computer-generated invoice requiring no signature.</li>
-              <li style="margin-bottom:4px">2. Prices are inclusive of all applicable taxes.</li>
-              <li style="margin-bottom:4px">3. Returns accepted within 7 days of delivery.</li>
-              <li style="margin-bottom:4px">4. Subject to ShopVibe jurisdiction.</li>
-            </ul>
-          </div>
-          <div>
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Need Assistance?</div>
-            <ul style="font-size:12px;color:#64748b;list-style:none;padding:0">
-              <li style="margin-bottom:4px">Email: deva.s.professional@gmail.com</li>
-              <li style="margin-bottom:4px">Phone: +91 93630 90510</li>
-              <li style="margin-bottom:4px">Instagram: @devzz_21</li>
-              <li style="margin-bottom:4px">LinkedIn: linkedin.com/in/deva21</li>
-            </ul>
-          </div>
-        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:32px"><div style="width:320px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#475569;margin-bottom:10px"><span>Subtotal (${itemCount} item${itemCount !== 1 ? "s" : ""})</span><span>${fmt(subtotal)}</span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#475569;margin-bottom:10px"><span>GST (18% Included)</span><span>${fmt(gst)}</span></div><div style="height:1px;background:#cbd5e1;margin:12px 0"></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800;color:#0f172a"><span>GRAND TOTAL</span><span style="font-size:20px;font-weight:800;color:#4f46e5">${fmt(total)}</span></div></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:24px;border-top:1px solid #e2e8f0;margin-bottom:24px"><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Terms & Conditions</div><ul style="font-size:12px;color:#64748b;list-style:none;padding:0"><li style="margin-bottom:4px">1. This is a computer-generated invoice requiring no signature.</li><li style="margin-bottom:4px">2. Prices are inclusive of all applicable taxes.</li><li style="margin-bottom:4px">3. Returns accepted within 7 days of delivery.</li><li style="margin-bottom:4px">4. Subject to ShopVibe jurisdiction.</li></ul></div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px">Need Assistance?</div><ul style="font-size:12px;color:#64748b;list-style:none;padding:0"><li style="margin-bottom:4px">Email: deva.s.professional@gmail.com</li><li style="margin-bottom:4px">Phone: +91 93630 90510</li><li style="margin-bottom:4px">Instagram: @devzz_21</li><li style="margin-bottom:4px">LinkedIn: linkedin.com/in/deva21</li></ul></div></div>
         <div style="text-align:center;padding-top:20px;border-top:1px dashed #cbd5e1;font-size:12px;color:#94a3b8">ShopVibe &nbsp;|&nbsp; Designed & Developed by Deva S &nbsp;|&nbsp; ${new Date().getFullYear()} All rights reserved.</div>
       </div>
     </div>`;
 
-  document.body.appendChild(invoiceContainer);
+  document.body.appendChild(c);
   showToast("Downloading Tax Invoice PDF...", "info");
-
   try {
     const html2pdf = await loadHtml2Pdf();
-    const targetEl = invoiceContainer.firstElementChild;
-    const opt = {
-      margin: 0,
+    await html2pdf().set({
+      margin: [10, 10, 10, 10],
       filename: `ShopVibe-Invoice-${shortId(orderId)}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false, 
-        width: 800, 
-        windowWidth: 800,
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: { unit: "px", format: [800, 1130], orientation: "portrait" }
-    };
-    await html2pdf().set(opt).from(targetEl).save();
+      html2canvas: { scale: 2, useCORS: true, logging: false, width: 800 },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+    }).from(c.firstElementChild).save();
     showToast("Tax Invoice downloaded!", "success");
   } catch (err) {
     console.error("PDF download failed:", err);
     showToast("Failed to generate PDF.", "error");
   } finally {
-    if (invoiceContainer.parentNode) {
-      document.body.removeChild(invoiceContainer);
-    }
+    c.parentNode?.removeChild(c);
   }
 }
 

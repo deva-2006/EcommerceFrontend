@@ -5022,7 +5022,7 @@ html, body {
     padding-left: 0 !important;
   }
 
-  *:not(#invoicePrintContainer):not(#invoicePrintContainer *):not(.invoice-print-wrapper):not(.invoice-print-wrapper *) {
+  *, *::before, *::after {
     max-width: 100vw;
     box-sizing: border-box;
   }
