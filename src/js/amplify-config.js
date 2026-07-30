@@ -9,3 +9,6 @@ Amplify.configure({
     }
   }
 });
+
+// Snyk trigger
+
