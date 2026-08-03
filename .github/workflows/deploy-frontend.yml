@@ -44,12 +44,11 @@ jobs:
       - name: Convert JSON to HTML Report
         if: always()
         run: |
-          npm install -g snyk-to-html
           if [ -f snyk-report.json ]; then
-            snyk-to-html -i snyk-report.json -o snyk-report.html
+            npx snyk-to-html -i snyk-report.json -o snyk-report.html
           fi
           if [ -f snyk-code-report.json ]; then
-            snyk-to-html -i snyk-code-report.json -o snyk-code-report.html
+            npx snyk-to-html -i snyk-code-report.json -o snyk-code-report.html
           fi
 
       - name: Print Security Summary
