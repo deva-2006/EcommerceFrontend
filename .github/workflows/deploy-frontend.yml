@@ -35,17 +35,28 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.devaSecretSnyk }}
 
+      - name: Run Snyk Codebase Security Scan (JSON Output)
+        run: |
+          snyk code test --severity-threshold=high --json > snyk-code-report.json
+        env:
+          SNYK_TOKEN: ${{ secrets.devaSecretSnyk }}
+
       - name: Convert JSON to HTML Report
         if: always()
         run: |
           npm install -g snyk-to-html
-          snyk-to-html -i snyk-report.json -o snyk-report.html
+          if [ -f snyk-report.json ]; then
+            snyk-to-html -i snyk-report.json -o snyk-report.html
+          fi
+          if [ -f snyk-code-report.json ]; then
+            snyk-to-html -i snyk-code-report.json -o snyk-code-report.html
+          fi
 
       - name: Print Security Summary
         if: always()
         run: |
           if [ -f snyk-report.json ]; then
-            echo "### Snyk Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+            echo "### Snyk Dependency Security Scan Summary" >> $GITHUB_STEP_SUMMARY
             node -e "
               try {
                 const fs = require('fs');
@@ -53,27 +64,41 @@ jobs:
                 const vulns = Array.isArray(report) ? report.flatMap(r => r.vulnerabilities || []) : (report.vulnerabilities || []);
                 const count = vulns.length;
                 console.log('==================================================');
-                console.log('TOTAL VULNERABILITIES FOUND:', count);
+                console.log('TOTAL DEPENDENCY VULNERABILITIES FOUND:', count);
                 console.log('==================================================');
-                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n* **Total High/Critical Vulnerabilities:** ' + count + '\n');
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n* **Total High/Critical Dependency Vulnerabilities:** ' + count + '\n');
                 if (count > 0) {
                   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n| Severity | Package | Title | Remediation |\n| --- | --- | --- | --- |\n');
                   vulns.forEach(v => {
-                    const cleanTitle = (v.title || '').replace(/|/g, '\|');
-                    const cleanRemediation = (v.remediation || 'Upgrade dependency').replace(/\n/g, ' ').replace(/|/g, '\|');
+                    const cleanTitle = (v.title || '').replace(/\|/g, '\\|');
+                    const cleanRemediation = (v.remediation || 'Upgrade dependency').replace(/\n/g, ' ').replace(/\|/g, '\\|');
                     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '| ' + v.severity + ' | ' + v.packageName + ' | ' + cleanTitle + ' | ' + cleanRemediation + ' |\n');
                   });
                 } else {
-                  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n:white_check_mark: No high-severity vulnerabilities found!\n');
+                  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n:white_check_mark: No high-severity dependency vulnerabilities found!\n');
                 }
               } catch (e) {
                 console.error('Failed to parse Snyk report:', e);
               }
             "
-          else
-            echo "Snyk report not found."
           fi
-
+          if [ -f snyk-code-report.json ]; then
+            echo "### Snyk Codebase Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+            node -e "
+              try {
+                const fs = require('fs');
+                const report = JSON.parse(fs.readFileSync('snyk-code-report.json', 'utf8'));
+                const vulns = report.runs && report.runs[0] && report.runs[0].results ? report.runs[0].results : [];
+                const count = vulns.length;
+                console.log('==================================================');
+                console.log('TOTAL CODEBASE VULNERABILITIES FOUND:', count);
+                console.log('==================================================');
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n* **Total Codebase Vulnerabilities:** ' + count + '\n');
+              } catch (e) {
+                console.error('Failed to parse Snyk codebase report:', e);
+              }
+            "
+          fi
 
       - name: Upload Snyk Security Report
         uses: actions/upload-artifact@v4
@@ -83,6 +108,8 @@ jobs:
           path: |
             snyk-report.json
             snyk-report.html
+            snyk-code-report.json
+            snyk-code-report.html
 
       - name: Build Frontend
         run: npm run build
