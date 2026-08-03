@@ -90,7 +90,7 @@ export async function doSignOut() {
 export async function getAccessToken() {
   try {
     const session = await fetchAuthSession();
-    return session.tokens?.accessToken?.toString() ?? null;
+    return session.tokens?.idToken?.toString() ?? session.tokens?.accessToken?.toString() ?? null;
   } catch (err) {
     return null;
   }
