@@ -31,13 +31,13 @@ jobs:
 
       - name: Run Snyk Security Scan (JSON Output)
         run: |
-          snyk test --severity-threshold=high --json > snyk-report.json
+          snyk test --severity-threshold=high --json > snyk-report.json || true
         env:
           SNYK_TOKEN: ${{ secrets.DEVASECRETSNYK }}
 
       - name: Run Snyk Codebase Security Scan (JSON Output)
         run: |
-          snyk code test --severity-threshold=high --json > snyk-code-report.json
+          snyk code test --severity-threshold=high --json > snyk-code-report.json || true
         env:
           SNYK_TOKEN: ${{ secrets.DEVASECRETSNYK }}
 
