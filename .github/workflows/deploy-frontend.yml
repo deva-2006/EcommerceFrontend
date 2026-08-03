@@ -54,7 +54,7 @@ jobs:
       - name: Print Security Summary
         if: always()
         run: |
-          node .github/workflows/print-snyk-summary.js
+          node .github/workflows/print-snyk-summary.cjs
 
       - name: Upload Snyk Security Report
         uses: actions/upload-artifact@v4
