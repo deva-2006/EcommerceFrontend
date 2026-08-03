@@ -33,13 +33,13 @@ jobs:
         run: |
           snyk test --severity-threshold=high --json > snyk-report.json
         env:
-          SNYK_TOKEN: ${{ secrets.devaSecretSnyk }}
+          SNYK_TOKEN: ${{ secrets.DEVASECRETSNYK }}
 
       - name: Run Snyk Codebase Security Scan (JSON Output)
         run: |
           snyk code test --severity-threshold=high --json > snyk-code-report.json
         env:
-          SNYK_TOKEN: ${{ secrets.devaSecretSnyk }}
+          SNYK_TOKEN: ${{ secrets.DEVASECRETSNYK }}
 
       - name: Convert JSON to HTML Report
         if: always()
