@@ -121,7 +121,7 @@ const HEALTH_ENDPOINTS = [
 
 export function warmUpAllServices() {
   const lastWarmUp = sessionStorage.getItem("cache:warmup:last");
-  if (lastWarmUp && Date.now() - Number(lastWarmUp) < 60_000) return;
+  if (lastWarmUp && Date.now() - Number(lastWarmUp) < 5_000) return;
   sessionStorage.setItem("cache:warmup:last", String(Date.now()));
   HEALTH_ENDPOINTS.forEach((path) => api.get(path).catch(() => {}));
 }
@@ -140,30 +140,16 @@ export function warmUpLambdas() {
   warmUpAllServices();
 }
 
-// Keep-Alive: only runs while the page is visible (saves requests when tab is hidden)
+// Keep-Alive: continuously pings health endpoints every 60s until the user leaves the page
 let keepAliveTimer = null;
 function startKeepAlive() {
   if (keepAliveTimer) return;
   warmUpLambdas();
-  keepAliveTimer = setInterval(warmUpLambdas, 240_000);
-}
-function stopKeepAlive() {
-  if (keepAliveTimer) {
-    clearInterval(keepAliveTimer);
-    keepAliveTimer = null;
-  }
+  keepAliveTimer = setInterval(warmUpLambdas, 60_000);
 }
 
-if (typeof window !== "undefined" && (window.location.pathname === "/home.html" || window.location.pathname.startsWith("/admin"))) {
+if (typeof window !== "undefined") {
   startKeepAlive();
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      stopKeepAlive();
-    } else {
-      warmUpLambdas();
-      startKeepAlive();
-    }
-  });
 }
 
 export default api;
