@@ -3,29 +3,28 @@ import { renderNavbar } from "../components/navbar.js";
 import { showToast } from "../components/toast.js";
 import { renderFooter } from "../components/footer.js";
 import api, { getProductsCached } from "./api.js";
-import { PDFDocument, rgb, StandardFonts, degrees } from "pdf-lib";
 
 const contentEl = document.getElementById("ordersContent");
 const msg = document.getElementById("msg");
 
 const skOrder = `
-  <div class="sk-order-card">
+  <div class="sk-order-card" style="margin-bottom:20px;">
     <div class="sk-order-header">
-      <div class="sk-row"><div class="skeleton" style="width:120px;height:16px;border-radius:6px;"></div><div class="skeleton" style="width:64px;height:20px;border-radius:99px;"></div></div>
+      <div class="sk-row"><div class="skeleton" style="width:140px;height:16px;border-radius:6px;"></div><div class="skeleton" style="width:80px;height:24px;border-radius:99px;"></div></div>
     </div>
     <div class="sk-order-body">
-      <div class="sk-timeline"><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:3px;border-radius:99px;"></div><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:3px;border-radius:99px;"></div><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:3px;border-radius:99px;"></div><div class="skeleton" style="width:12px;height:12px;border-radius:50%;"></div></div>
-      <div class="sk-row" style="margin-top:16px;"><div class="skeleton" style="width:80px;height:14px;border-radius:4px;"></div><div class="skeleton" style="width:50px;height:14px;border-radius:4px;"></div></div>
-      <div class="sk-row" style="margin-top:16px;gap:8px;"><div class="skeleton" style="flex:1;height:36px;border-radius:8px;"></div><div class="skeleton" style="flex:1;height:36px;border-radius:8px;"></div><div class="skeleton" style="flex:1;height:36px;border-radius:8px;"></div></div>
+      <div class="sk-timeline" style="margin:20px 0;"><div class="skeleton" style="width:16px;height:16px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:4px;border-radius:99px;"></div><div class="skeleton" style="width:16px;height:16px;border-radius:50%;"></div><div class="skeleton" style="flex:1;height:4px;border-radius:99px;"></div><div class="skeleton" style="width:16px;height:16px;border-radius:50%;"></div></div>
+      <div class="skeleton" style="height:60px;border-radius:12px;margin-bottom:16px;"></div>
+      <div class="sk-row" style="gap:10px;"><div class="skeleton" style="flex:1;height:38px;border-radius:8px;"></div><div class="skeleton" style="flex:1;height:38px;border-radius:8px;"></div></div>
     </div>
   </div>`;
 
 contentEl.innerHTML = `
   <div class="orders-page-header" data-reveal>
     <h1 class="orders-page-title">My Orders</h1>
-    <p class="orders-page-sub">Track and manage your orders</p>
+    <p class="orders-page-sub">Track and manage your order history</p>
   </div>
-  <div class="skeleton" style="height:44px;border-radius:var(--radius);margin-bottom:20px;"></div>
+  <div class="skeleton" style="height:44px;max-width:68%;margin:0 auto 24px;border-radius:var(--radius-lg);"></div>
   <div class="orders-list">${skOrder.repeat(3)}</div>
 `;
 contentEl.style.display = "";
@@ -59,13 +58,19 @@ function shortId(orderId) {
   return `ORD-${orderId.replace(/-/g, "").slice(-6).toUpperCase()}`;
 }
 
-function relativeDate(d) {
-  const diff = Date.now() - new Date(d).getTime();
+function formattedTimestamp(d) {
+  if (!d) return "Today";
+  const dateObj = new Date(d);
+  const diff = Date.now() - dateObj.getTime();
   const days = Math.floor(diff / 86400000);
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days}d ago`;
-  return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const timeStr = dateObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+  let datePrefix = "";
+  if (days === 0) datePrefix = "Today";
+  else if (days === 1) datePrefix = "Yesterday";
+  else datePrefix = dateObj.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+  return `${datePrefix} • ${timeStr}`;
 }
 
 function renderTimeline(status) {
@@ -76,16 +81,16 @@ function renderTimeline(status) {
     SHIPPED: 2,
     DELIVERED: 3,
   };
-  const active = activeMap[status] ?? 0;
+  const active = activeMap[status] ?? 1;
 
   return `
     <div class="od-timeline" role="list" aria-label="Order progress">
       ${steps.map((label, i) => `
         <div class="od-tl-step${i <= active ? " active" : ""}" role="listitem">
-          <div class="od-tl-dot"></div>
-          <span class="od-tl-label">${label}</span>
+          <div class="od-tl-dot">${i <= active ? "✓" : "○"}</div>
+          <span class="od-tl-label">${i <= active ? `✔ ${label}` : label}</span>
         </div>
-        ${i < steps.length - 1 ? `<div class="od-tl-line${i < active ? " active" : ""}"></div>` : ""}
+        ${i < steps.length - 1 ? `<div class="od-tl-line${i <= active ? " active" : ""}"></div>` : ""}
       `).join("")}
     </div>`;
 }
@@ -109,47 +114,87 @@ function renderItem(item) {
 }
 
 function renderCard(o) {
-  const st = (o.status || "PENDING").toUpperCase();
+  const st = (o.status || "CONFIRMED").toUpperCase();
   const items = o.items || [];
   const count = items.reduce((s, i) => s + (i.quantity || 1), 0);
   const isDelivered = st === "DELIVERED";
-  const isSingle = items.length <= 1;
+
+  // Badge with Icon
+  const badgeMap = {
+    PENDING: `<span class="od-badge od-badge--pending">⏳ Placed</span>`,
+    CONFIRMED: `<span class="od-badge od-badge--confirmed">🟢 Confirmed</span>`,
+    SHIPPED: `<span class="od-badge od-badge--shipped">🚚 Shipped</span>`,
+    DELIVERED: `<span class="od-badge od-badge--delivered">✔ Delivered</span>`,
+    CANCELLED: `<span class="od-badge od-badge--cancelled">❌ Cancelled</span>`
+  };
+  const badgeHtml = badgeMap[st] || `<span class="od-badge od-badge--confirmed">🟢 ${st}</span>`;
+
+  // Delivery Estimate
+  const dateObj = new Date(o.createdAt || Date.now());
+  const deliveryDateObj = new Date(dateObj.getTime() + 4 * 86400000);
+  const deliveryStr = isDelivered 
+    ? `Delivered on ${dateObj.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` 
+    : `Arriving by ${deliveryDateObj.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
+
+  const paymentStr = o.paymentMethod || "Razorpay / UPI";
+  const addressStr = o.shippingAddress ? (o.shippingAddress.length > 25 ? o.shippingAddress.substring(0, 25) + "..." : o.shippingAddress) : "Standard Shipping";
 
   return `
     <article class="od-card">
       <header class="od-card-head">
         <div class="od-card-head-left">
-          <span class="od-card-id">#${shortId(o.orderId || o.id)}</span>
-          <time class="od-card-date">${relativeDate(o.createdAt)}</time>
+          <span class="od-card-id">Order #${shortId(o.orderId || o.id)}</span>
+          <time class="od-card-date">Placed ${formattedTimestamp(o.createdAt)}</time>
         </div>
-        <span class="od-badge od-badge--${st.toLowerCase()}">${st}</span>
+        ${badgeHtml}
       </header>
 
       <div class="od-card-body">
         ${renderTimeline(st)}
 
         <div class="od-card-meta">
-          <span class="od-meta-total">${fmt(o.totalAmount)}</span>
-          <span class="od-meta-sep">&middot;</span>
-          <span class="od-meta-count">${count} item${count !== 1 ? "s" : ""}</span>
+          <span class="od-meta-summary">${count} Item${count !== 1 ? "s" : ""} &middot; ${fmt(o.totalAmount)}</span>
+        </div>
+
+        <!-- Multi-column Info Box to eliminate whitespace -->
+        <div class="od-info-grid">
+          <div class="od-info-item">
+            <span class="od-info-label">Expected Delivery</span>
+            <span class="od-info-val" style="color:var(--accent);">${deliveryStr}</span>
+          </div>
+          <div class="od-info-item">
+            <span class="od-info-label">Payment</span>
+            <span class="od-info-val">${paymentStr}</span>
+          </div>
+          <div class="od-info-item">
+            <span class="od-info-label">Shipping Address</span>
+            <span class="od-info-val" style="font-weight:500;">${addressStr}</span>
+          </div>
         </div>
 
         <div class="od-card-actions">
-          ${!isSingle ? `<button class="od-btn od-btn--ghost od-items-toggle" aria-expanded="false" onclick="
+          <button class="od-btn od-btn--ghost od-items-toggle" aria-expanded="false" onclick="
             const list=this.closest('.od-card-body').querySelector('.od-items');
-            const open=list.style.display==='block';
-            list.style.display=open?'none':'block';
+            const open=list.style.display==='flex';
+            list.style.display=open?'none':'flex';
             this.setAttribute('aria-expanded',!open);
-            this.querySelector('.od-btn-label').textContent=open?'View Items':'Hide Items';
-          "><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg><span class="od-btn-label">View Items</span></button>` : ""}
-          <button class="od-link-btn od-dl-invoice" data-oid="${o.orderId || o.id}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Invoice</button>
-          ${isDelivered
-            ? `<button class="od-btn od-btn--primary od-reorder" data-oid="${o.orderId || o.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Buy Again</button>`
-            : ""
-          }
+            this.querySelector('.od-btn-label').textContent=open?'▼ View ${count} Item${count !== 1 ? 's' : ''}':'▲ Hide Items';
+          ">
+            <span class="od-btn-label">▼ View ${count} Item${count !== 1 ? 's' : ''}</span>
+          </button>
+
+          <button class="od-dl-invoice" data-oid="${o.orderId || o.id}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>📄 Download Invoice</span>
+          </button>
+
+          <button class="od-btn od-btn--primary od-reorder" data-oid="${o.orderId || o.id}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span>${isDelivered ? "Buy Again" : "Track Order"}</span>
+          </button>
         </div>
 
-        <div class="od-items" ${isSingle ? "" : 'style="display:none"'}>
+        <div class="od-items" style="display:none;">
           ${items.map(renderItem).join("")}
         </div>
       </div>
@@ -178,10 +223,10 @@ function renderOrders(orders) {
   contentEl.innerHTML = `
     <div class="orders-page-header" data-reveal>
       <h1 class="orders-page-title">My Orders</h1>
-      <p class="orders-page-sub">Track and manage your orders</p>
+      <p class="orders-page-sub">Track and manage your order history</p>
     </div>
     <div class="od-search">
-      <input id="searchInput" class="od-search-input" type="search" placeholder="Search orders..." aria-label="Search orders" />
+      <input id="searchInput" class="od-search-input" type="search" placeholder="Search orders by ID, status or product name..." aria-label="Search orders" />
     </div>
     <div class="orders-list">${orders.map(renderCard).join("")}</div>`;
 
@@ -240,7 +285,7 @@ function wireReorder() {
       } catch {
         showToast("Failed to reorder items", "error");
         btn.disabled = false;
-        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Buy Again`;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Reorder`;
       }
     });
   });

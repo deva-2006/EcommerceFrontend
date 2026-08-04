@@ -237,13 +237,15 @@ export async function renderNavbar(containerId) {
     console.error("Could not fetch user attributes:", err);
   }
   const initial = email ? email.charAt(0).toUpperCase() : "?";
+  const shortName = email ? (email.split("@")[0].split(".")[0] || email) : "Account";
+  const displayName = shortName.charAt(0).toUpperCase() + shortName.slice(1);
 
   cacheEmail(email);
 
   const avatar = container.querySelector("#navUserAvatarCircle");
   if (avatar) avatar.textContent = initial;
   const emailEl = container.querySelector("#navUserEmail");
-  if (emailEl) emailEl.textContent = email;
+  if (emailEl) emailEl.textContent = displayName;
   const dropEmail = container.querySelector("#dropdownUserEmail");
   if (dropEmail) dropEmail.textContent = email;
 }
