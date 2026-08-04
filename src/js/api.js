@@ -117,6 +117,7 @@ export function warmUpProductsService() {
 export function warmUpOtherServices() {
   api.get("/cart").catch(() => {});
   api.get("/orders").catch(() => {});
+  api.get("/reviews/health").catch(() => api.get("/reviews")).catch(() => {});
 }
 
 export function warmUpLambdas() {

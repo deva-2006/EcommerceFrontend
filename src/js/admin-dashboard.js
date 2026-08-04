@@ -73,6 +73,7 @@ async function loadDashboard(isRefresh = false) {
       api.get("/orders/all").catch(() => api.get("/orders")).catch(() => ({ data: [] })),
       api.get("/products").catch(() => ({ data: [] })),
       api.get("/inventory").catch(() => ({ data: [] })),
+      api.get("/reviews/health").catch(() => api.get("/reviews")).catch(() => ({ data: [] })),
     ]);
 
     const orders = ordersRes.data || [];
