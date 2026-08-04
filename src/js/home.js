@@ -392,6 +392,16 @@ function wireAllCards() {
   });
 
   contentEl.querySelectorAll(".product-card").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".product-card-wishlist, .product-card-action-wrap, .add-to-cart-btn, .card-qty-controls, button, input")) {
+        return;
+      }
+      const productId = card.dataset.productId;
+      if (productId) {
+        window.location.href = `/product.html?id=${encodeURIComponent(productId)}`;
+      }
+    });
+
     if (card.querySelector(".card-qty-controls")) {
       wireCardQtyControls(card);
     }

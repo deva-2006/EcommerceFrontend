@@ -6140,6 +6140,22 @@ html, body {
   }
 }
 
+.product-card {
+  position: relative;
+  z-index: 1;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all var(--transition-slow);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
 .profile-v2-nav-card {
   background: var(--surface);
   border: 1px solid var(--border);

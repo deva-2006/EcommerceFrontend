@@ -552,6 +552,15 @@ async function renderSubNav() {
   const existing = document.getElementById("subNav");
   if (existing) existing.remove();
 
+  const path = window.location.pathname;
+  const isHome = path === "/" || path === "/home.html" || path === "/index.html";
+  const isProductDetail = path === "/product.html";
+
+  // Category Sub-Nav bar must ONLY show on Products Page (home) and Individual Product page
+  if (!isHome && !isProductDetail) {
+    return;
+  }
+
   let categories = [];
   try {
     const res = await getProductsCached();
@@ -565,7 +574,6 @@ async function renderSubNav() {
     categories = [];
   }
 
-  const isHome = window.location.pathname === "/home.html";
   const params = new URLSearchParams(window.location.search);
   const activeCategory = params.get("category") || "";
 
