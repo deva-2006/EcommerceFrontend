@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
+  security-scan:
+    name: Security Scan (Snyk)
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -67,10 +67,44 @@ jobs:
             snyk-code-report.json
             snyk-code-report.html
 
+  build:
+    name: Build Frontend Assets
+    runs-on: ubuntu-latest
+    needs: security-scan
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
       - name: Build Frontend
         run: npm run build
 
-      - name: Configure AWS Credentials
+      - name: Upload Built Frontend Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+
+  deploy:
+    name: Deploy to S3 & CloudFront
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Download Built Frontend Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+
+      - name: Configure AWS Credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::943755888207:role/GitHubActionsWorkflowRole

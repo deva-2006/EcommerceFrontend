@@ -1,3 +1,4 @@
+// API client configuration for ShopVibe Frontend (Multi-job CI/CD Pipeline Enabled)
 import axios from "axios";
 import { getAccessToken } from "./auth.js";
 
