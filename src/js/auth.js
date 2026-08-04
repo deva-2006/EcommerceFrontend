@@ -1,7 +1,17 @@
 import "./amplify-config.js";
-import { signUp, confirmSignUp, signIn, signOut, fetchAuthSession, fetchUserAttributes as _fetchUserAttributes, resendSignUpCode, signInWithRedirect } from "aws-amplify/auth";
+import { signUp, confirmSignUp, signIn, signOut, fetchAuthSession, fetchUserAttributes as _fetchUserAttributes, resendSignUpCode, signInWithRedirect, updatePassword } from "aws-amplify/auth";
 
 export { _fetchUserAttributes as fetchUserAttributes };
+
+export async function doChangePassword(oldPassword, newPassword) {
+  try {
+    await updatePassword({ oldPassword, newPassword });
+    return { success: true };
+  } catch (err) {
+    console.error("Change password error:", err);
+    return { success: false, error: err.message };
+  }
+}
 
 // ---- OAUTH / SOCIAL SIGN IN (Google, Facebook, Apple) ----
 export async function doSocialSignIn(provider = "Google") {
