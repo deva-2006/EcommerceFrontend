@@ -7,16 +7,16 @@ import api from "./api.js";
 const contentEl = document.getElementById("profileContent");
 const msg = document.getElementById("msg");
 
-// Skeleton loader
+// Skeleton Loader for V2 Profile
 const skProfile = `
-  <div class="profile-layout">
-    <div class="profile-sidebar">
-      <div class="skeleton" style="height: 180px; border-radius: var(--radius-lg);"></div>
-      <div class="skeleton" style="height: 220px; border-radius: var(--radius-lg);"></div>
-    </div>
-    <div>
-      <div class="skeleton" style="height: 280px; border-radius: var(--radius-lg); margin-bottom: 24px;"></div>
-      <div class="skeleton" style="height: 120px; border-radius: var(--radius-lg);"></div>
+  <div class="profile-v2-container">
+    <div class="skeleton" style="height: 140px; border-radius: var(--radius-xl); margin-bottom: 28px;"></div>
+    <div class="profile-v2-grid">
+      <div class="skeleton" style="height: 280px; border-radius: var(--radius-xl);"></div>
+      <div>
+        <div class="skeleton" style="height: 260px; border-radius: var(--radius-xl); margin-bottom: 24px;"></div>
+        <div class="skeleton" style="height: 120px; border-radius: var(--radius-xl);"></div>
+      </div>
     </div>
   </div>
 `;
@@ -45,210 +45,297 @@ async function init() {
 
   contentEl.style.display = "block";
   const email = attrsRes.email || "N/A";
-  const savedName = localStorage.getItem("user_profile_name") || attrsRes.name || (email !== "N/A" ? email.split("@")[0] : "User");
+  const savedName = localStorage.getItem("user_profile_name") || attrsRes.name || (email !== "N/A" ? email.split("@")[0] : "Customer");
   const savedPhone = localStorage.getItem("user_profile_phone") || attrsRes.phone_number || "";
-  const initial = savedName.slice(0, 2).toUpperCase();
+  const initial = savedName.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase() || "US";
 
   const orders = ordersRes.data || [];
+  const totalOrders = orders.length;
+  const totalSpent = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+  const wishlist = JSON.parse(localStorage.getItem("wishlist") || "[]");
 
-  // Render initial Profile Layout Structure
   contentEl.classList.add("content-loaded");
   contentEl.innerHTML = `
-    <div class="profile-layout">
-      <!-- Left Sidebar -->
-      <aside class="profile-sidebar">
-        <!-- User Card -->
-        <div class="profile-user-card">
-          <button class="avatar-edit-icon" id="editAvatarBtn" title="Edit Profile Details">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </button>
-          <div class="profile-avatar-large" id="sidebarAvatar">${initial}</div>
-          <h3 class="profile-user-name" id="sidebarName">${savedName}</h3>
-          <p class="profile-user-email" id="sidebarEmail">${email}</p>
+    <div class="profile-v2-container">
+      <!-- Hero Top Banner -->
+      <div class="profile-hero-banner">
+        <div class="profile-hero-user">
+          <div class="profile-hero-avatar-wrapper">
+            <div class="profile-hero-avatar" id="heroAvatar">${initial}</div>
+            <div class="online-indicator-dot" title="Active Session"></div>
+          </div>
+          <div class="profile-hero-info">
+            <h1 id="heroName">${savedName}</h1>
+            <div class="profile-hero-meta">
+              <span class="badge-vip">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                Verified Account
+              </span>
+              <span style="font-size:13px; color:var(--text-muted);">${email}</span>
+            </div>
+          </div>
         </div>
 
-        <!-- Navigation Menu -->
-        <nav class="profile-nav-card">
-          <button class="profile-nav-btn active" data-tab="overview">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-            <span>Profile Overview</span>
-          </button>
-          <button class="profile-nav-btn" data-tab="orders">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-            <span>My Orders</span>
-          </button>
-          <button class="profile-nav-btn" data-tab="wishlist">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-            <span>Wishlist</span>
-          </button>
-          <button class="profile-nav-btn" data-tab="settings">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span>Settings</span>
-          </button>
-          <button class="profile-nav-btn logout-btn" id="logoutBtn">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-            <span>Log out</span>
-          </button>
-        </nav>
-      </aside>
+        <div class="profile-hero-stats">
+          <div class="hero-stat-box">
+            <div class="hero-stat-value">${totalOrders}</div>
+            <div class="hero-stat-label">Orders</div>
+          </div>
+          <div class="hero-stat-box">
+            <div class="hero-stat-value">₹${Math.round(totalSpent).toLocaleString("en-IN")}</div>
+            <div class="hero-stat-label">Spent</div>
+          </div>
+        </div>
+      </div>
 
-      <!-- Main Content Area -->
-      <main class="profile-main">
-        <!-- TAB 1: Profile Overview -->
-        <div class="tab-pane active" id="tab-overview">
-          <!-- Recent Orders Card -->
-          <div class="profile-content-card">
-            <div class="profile-header-iconic" style="justify-content: space-between;">
-              <div style="display:flex; align-items:center; gap:14px;">
-                <div class="icon-badge icon-badge-cyan">
-                  <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+      <!-- 2-Column Grid -->
+      <div class="profile-v2-grid">
+        <!-- Sidebar Navigation -->
+        <aside class="profile-v2-nav">
+          <nav class="profile-v2-nav-card">
+            <button class="profile-v2-nav-item active" data-tab="overview">
+              <div class="nav-item-left">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+                <span>Dashboard</span>
+              </div>
+            </button>
+
+            <button class="profile-v2-nav-item" data-tab="orders">
+              <div class="nav-item-left">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                <span>My Orders</span>
+              </div>
+              <span class="nav-pill-badge">${totalOrders}</span>
+            </button>
+
+            <button class="profile-v2-nav-item" data-tab="wishlist">
+              <div class="nav-item-left">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <span>Wishlist</span>
+              </div>
+              <span class="nav-pill-badge">${wishlist.length}</span>
+            </button>
+
+            <button class="profile-v2-nav-item" data-tab="settings">
+              <div class="nav-item-left">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span>Settings</span>
+              </div>
+            </button>
+
+            <button class="profile-v2-nav-item logout-v2" id="logoutBtn">
+              <div class="nav-item-left">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                <span>Log out</span>
+              </div>
+            </button>
+          </nav>
+        </aside>
+
+        <!-- Main Workspace Panes -->
+        <main class="profile-v2-main">
+          <!-- TAB 1: Overview -->
+          <div class="tab-pane active" id="tab-overview">
+            <div class="profile-v2-card">
+              <div class="v2-card-header">
+                <div class="v2-card-title-group">
+                  <div class="v2-icon-box v2-icon-cyan">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                  </div>
+                  <div>
+                    <h3 class="v2-card-title">Recent Activity</h3>
+                    <p class="v2-card-subtitle">Your latest orders and order status updates</p>
+                  </div>
                 </div>
-                <h3 class="profile-card-title" style="margin:0;">Recent Orders</h3>
+                <button class="btn btn-ghost" id="viewAllOrdersLink" style="color: #06b6d4; font-weight: 700; font-size: 14px;">View All Orders ➔</button>
               </div>
-              <button class="btn btn-ghost" id="viewAllOrdersLink" style="color: #06b6d4; font-weight: 600; font-size: 14px;">View all</button>
+
+              <div id="overviewOrdersContainer">
+                ${renderOverviewOrders(orders)}
+              </div>
             </div>
 
-            <div id="overviewOrdersContainer" style="margin-top: 16px;">
-              ${renderOverviewOrders(orders)}
+            <!-- Quick Action Interactive Tiles Grid -->
+            <div class="profile-v2-quick-grid">
+              <div class="quick-tile-v2" id="quickWishlistTile">
+                <div class="tile-info">
+                  <div class="v2-icon-box" style="background: rgba(236,72,153,0.12); color:#ec4899;">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  </div>
+                  <div>
+                    <h4 style="font-size:15px; font-weight:700; margin:0 0 2px 0;">My Saved Wishlist</h4>
+                    <p style="font-size:13px; color:var(--text-muted); margin:0;">${wishlist.length} item(s) saved for later</p>
+                  </div>
+                </div>
+                <div class="tile-arrow">➔</div>
+              </div>
+
+              <div class="quick-tile-v2" id="quickSettingsTile">
+                <div class="tile-info">
+                  <div class="v2-icon-box v2-icon-indigo">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                  </div>
+                  <div>
+                    <h4 style="font-size:15px; font-weight:700; margin:0 0 2px 0;">Security & Details</h4>
+                    <p style="font-size:13px; color:var(--text-muted); margin:0;">Update name, phone & password</p>
+                  </div>
+                </div>
+                <div class="tile-arrow">➔</div>
+              </div>
             </div>
           </div>
 
-          <!-- Bottom Quick Action Cards -->
-          <div class="profile-quick-grid">
-            <div class="profile-quick-card" id="quickWishlistCard">
-              <div class="quick-icon-pink">
-                <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <!-- TAB 2: My Orders -->
+          <div class="tab-pane" id="tab-orders" style="display:none;">
+            <div class="profile-v2-card">
+              <div class="v2-card-header">
+                <div class="v2-card-title-group">
+                  <div class="v2-icon-box v2-icon-cyan">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                  </div>
+                  <div>
+                    <h3 class="v2-card-title">Order History</h3>
+                    <p class="v2-card-subtitle">All your past orders and current processing status</p>
+                  </div>
+                </div>
               </div>
               <div>
-                <h4 style="font-size: 15px; font-weight: 700; margin:0 0 2px 0;">My Wishlist</h4>
-                <p style="font-size: 13px; color: var(--text-muted); margin:0;">View saved items</p>
+                ${renderFullOrders(orders)}
               </div>
             </div>
+          </div>
 
-            <div class="profile-quick-card" id="quickSettingsCard">
-              <div class="quick-icon-cyan">
-                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <!-- TAB 3: Wishlist -->
+          <div class="tab-pane" id="tab-wishlist" style="display:none;">
+            <div class="profile-v2-card">
+              <div class="v2-card-header">
+                <div class="v2-card-title-group">
+                  <div class="v2-icon-box" style="background: rgba(236,72,153,0.12); color:#ec4899;">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  </div>
+                  <div>
+                    <h3 class="v2-card-title">Saved Items</h3>
+                    <p class="v2-card-subtitle">Products saved to your wishlist</p>
+                  </div>
+                </div>
               </div>
               <div>
-                <h4 style="font-size: 15px; font-weight: 700; margin:0 0 2px 0;">Account Settings</h4>
-                <p style="font-size: 13px; color: var(--text-muted); margin:0;">Manage your password & details</p>
+                ${renderWishlistItems(wishlist)}
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- TAB 2: My Orders -->
-        <div class="tab-pane" id="tab-orders" style="display:none;">
-          <div class="profile-content-card">
-            <h3 class="profile-card-title">My Orders History</h3>
-            <p class="profile-card-subtitle" style="margin-bottom: 20px;">Track your past orders and status</p>
-            <div id="fullOrdersList">
-              ${renderFullOrders(orders)}
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 3: Wishlist -->
-        <div class="tab-pane" id="tab-wishlist" style="display:none;">
-          <div class="profile-content-card">
-            <h3 class="profile-card-title">My Saved Wishlist</h3>
-            <p class="profile-card-subtitle" style="margin-bottom: 20px;">Items you saved for later</p>
-            <div id="wishlistItemsContainer">
-              ${renderWishlistItems()}
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 4: Settings -->
-        <div class="tab-pane" id="tab-settings" style="display:none;">
-          <!-- 1. Profile Information Card -->
-          <div class="profile-content-card">
-            <div class="profile-header-iconic">
-              <div class="icon-badge icon-badge-cyan">
-                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <!-- TAB 4: Settings -->
+          <div class="tab-pane" id="tab-settings" style="display:none;">
+            <!-- Profile Information Form Card -->
+            <div class="profile-v2-card">
+              <div class="v2-card-header">
+                <div class="v2-card-title-group">
+                  <div class="v2-icon-box v2-icon-indigo">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  </div>
+                  <div>
+                    <h3 class="v2-card-title">Personal Details</h3>
+                    <p class="v2-card-subtitle">Update your display name and contact information</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <h3 class="profile-card-title">Profile Information</h3>
-                <p class="profile-card-subtitle">Update your account details.</p>
-              </div>
-            </div>
 
-            <div class="profile-divider"></div>
+              <form id="profileInfoForm" style="display:flex; flex-direction:column; gap:22px;">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="profileFullName">Full Name</label>
+                    <div class="input-wrapper-v2">
+                      <input type="text" id="profileFullName" class="form-input-v2" value="${savedName}" required />
+                      <svg class="input-icon-prefix" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    </div>
+                  </div>
 
-            <form id="profileInfoForm" style="display:flex; flex-direction:column; gap:20px;">
-              <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="profileEmail">Email Address</label>
+                    <div class="input-wrapper-v2">
+                      <input type="email" id="profileEmail" class="form-input-v2" value="${email}" readonly />
+                      <svg class="input-icon-prefix" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    </div>
+                    <span class="field-caption">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                      Email address is locked to your Cognito user account
+                    </span>
+                  </div>
+                </div>
+
                 <div class="form-group">
-                  <label class="form-label" for="profileFullName">Full Name</label>
-                  <input type="text" id="profileFullName" class="form-input" value="${savedName}" required />
+                  <label class="form-label" for="profilePhone">Phone Number</label>
+                  <div class="input-wrapper-v2">
+                    <input type="tel" id="profilePhone" class="form-input-v2" placeholder="+91 9876543210" value="${savedPhone}" />
+                    <svg class="input-icon-prefix" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                  </div>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" for="profileEmail">Email Address</label>
-                  <input type="email" id="profileEmail" class="form-input" value="${email}" readonly style="opacity: 0.7; cursor: not-allowed;" />
-                  <span class="field-caption">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                    Email cannot be changed
-                  </span>
+
+                <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+                  <button type="submit" class="btn-gradient-v2">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                    <span>Save Account Changes</span>
+                  </button>
                 </div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="profilePhone">Phone Number</label>
-                <input type="tel" id="profilePhone" class="form-input" placeholder="+1234567890" value="${savedPhone}" />
-              </div>
-
-              <div style="display:flex; justify-content:flex-end; margin-top:8px;">
-                <button type="submit" class="btn btn-cyan">
-                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                  <span>Save Changes</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- 2. Change Password Card -->
-          <div class="profile-content-card">
-            <div class="profile-header-iconic">
-              <div class="icon-badge icon-badge-danger">
-                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-              </div>
-              <div>
-                <h3 class="profile-card-title">Change Password</h3>
-                <p class="profile-card-subtitle">Ensure your account is using a long, random password to stay secure.</p>
-              </div>
+              </form>
             </div>
 
-            <div class="profile-divider"></div>
-
-            <form id="changePasswordForm" style="display:flex; flex-direction:column; gap:16px;">
-              <div class="form-group">
-                <label class="form-label" for="currentPassword">Current Password</label>
-                <input type="password" id="currentPassword" class="form-input" placeholder="••••••••" required />
+            <!-- Password & Security Card -->
+            <div class="profile-v2-card">
+              <div class="v2-card-header">
+                <div class="v2-card-title-group">
+                  <div class="v2-icon-box v2-icon-danger">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div>
+                    <h3 class="v2-card-title">Account Password</h3>
+                    <p class="v2-card-subtitle">Ensure your account uses a strong, random password</p>
+                  </div>
+                </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="newPassword">New Password</label>
-                <input type="password" id="newPassword" class="form-input" placeholder="••••••••" required minlength="8" />
-              </div>
+              <form id="changePasswordForm" style="display:flex; flex-direction:column; gap:18px;">
+                <div class="form-group">
+                  <label class="form-label" for="currentPassword">Current Password</label>
+                  <div class="input-wrapper-v2">
+                    <input type="password" id="currentPassword" class="form-input-v2" placeholder="••••••••" required />
+                    <svg class="input-icon-prefix" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                </div>
 
-              <div class="form-group">
-                <label class="form-label" for="confirmNewPassword">Confirm New Password</label>
-                <input type="password" id="confirmNewPassword" class="form-input" placeholder="••••••••" required minlength="8" />
-              </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="newPassword">New Password</label>
+                    <div class="input-wrapper-v2">
+                      <input type="password" id="newPassword" class="form-input-v2" placeholder="••••••••" required minlength="8" />
+                      <svg class="input-icon-prefix" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                    </div>
+                  </div>
 
-              <div style="display:flex; justify-content:flex-end; margin-top:8px;">
-                <button type="submit" class="btn btn-cyan" id="updatePasswordBtn">
-                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                  <span>Update Password</span>
-                </button>
-              </div>
-            </form>
+                  <div class="form-group">
+                    <label class="form-label" for="confirmNewPassword">Confirm Password</label>
+                    <div class="input-wrapper-v2">
+                      <input type="password" id="confirmNewPassword" class="form-input-v2" placeholder="••••••••" required minlength="8" />
+                      <svg class="input-icon-prefix" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+                  <button type="submit" class="btn-gradient-v2" id="updatePasswordBtn">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>Update Security Password</span>
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   `;
 
-  // Bind Event Listeners
   bindEvents();
 }
 
@@ -257,27 +344,27 @@ function renderOverviewOrders(orders) {
     return `
       <div class="recent-orders-empty">
         <div class="recent-orders-empty-icon">
-          <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
         </div>
-        <h4 style="font-size: 16px; font-weight: 700; margin:0 0 4px 0;">No recent orders</h4>
-        <p style="font-size: 13px; color: var(--text-muted); margin:0 0 20px 0;">You haven't placed any orders yet.</p>
-        <a href="/home.html" class="btn btn-cyan" style="text-decoration:none;">Start Shopping</a>
+        <h4 style="font-size: 16px; font-weight: 700; margin:0 0 4px 0;">No Order Activity Yet</h4>
+        <p style="font-size: 13px; color: var(--text-muted); margin:0 0 20px 0;">Explore our collection and place your first order.</p>
+        <a href="/home.html" class="btn-gradient-v2" style="text-decoration:none;">Explore Store</a>
       </div>
     `;
   }
 
   const recent = orders.slice(0, 3);
   return `
-    <div style="display:flex; flex-direction:column; gap:12px;">
+    <div style="display:flex; flex-direction:column; gap:14px;">
       ${recent.map(o => `
-        <div style="background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; transition:border-color 0.2s;">
           <div>
-            <div style="font-weight: 700; font-size: 14px;">Order #${o.orderId.substring(0, 8)}</div>
-            <div style="font-size: 12px; color: var(--text-muted);">${o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'Recent'} • ${o.items?.length || 0} item(s)</div>
+            <div style="font-weight: 800; font-size: 15px; letter-spacing:-0.01em;">Order #${o.orderId.substring(0, 8)}</div>
+            <div style="font-size: 13px; color: var(--text-muted); margin-top:2px;">${o.createdAt ? new Date(o.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }) : 'Recent'} • ${o.items?.length || 0} item(s)</div>
           </div>
-          <div style="display:flex; align-items:center; gap:12px;">
+          <div style="display:flex; align-items:center; gap:16px;">
             <span class="badge ${o.status === 'COMPLETED' || o.status === 'PAID' ? 'badge-confirmed' : 'badge-pending'}">${o.status}</span>
-            <span style="font-weight:700; font-size:15px; color: var(--accent);">₹${Math.round(o.totalAmount || 0).toLocaleString("en-IN")}</span>
+            <span style="font-weight:800; font-size:16px; color: var(--text);">₹${Math.round(o.totalAmount || 0).toLocaleString("en-IN")}</span>
           </div>
         </div>
       `).join('')}
@@ -287,22 +374,26 @@ function renderOverviewOrders(orders) {
 
 function renderFullOrders(orders) {
   if (!orders || orders.length === 0) {
-    return `<p style="color:var(--text-muted);">No orders found.</p>`;
+    return `
+      <div style="text-align:center; padding: 40px 20px; color:var(--text-muted);">
+        <p>No orders found in your account history.</p>
+      </div>
+    `;
   }
   return `
     <div style="display:flex; flex-direction:column; gap:16px;">
       ${orders.map(o => `
         <div style="background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
             <div>
-              <span style="font-weight:700; font-size:15px;">Order ID: ${o.orderId}</span>
-              <div style="font-size:12px; color:var(--text-muted);">${o.createdAt ? new Date(o.createdAt).toLocaleString() : ''}</div>
+              <span style="font-weight:800; font-size:15px; letter-spacing:-0.01em;">Order #${o.orderId}</span>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Placed on ${o.createdAt ? new Date(o.createdAt).toLocaleString("en-IN") : 'N/A'}</div>
             </div>
             <span class="badge ${o.status === 'COMPLETED' || o.status === 'PAID' ? 'badge-confirmed' : 'badge-pending'}">${o.status}</span>
           </div>
-          <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center;">
-            <div style="font-size:13px; color:var(--text-secondary);">${o.items?.length || 0} product(s)</div>
-            <div style="font-size:16px; font-weight:800; color:var(--accent);">₹${Math.round(o.totalAmount || 0).toLocaleString("en-IN")}</div>
+          <div style="border-top:1px solid var(--border); padding-top:14px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:13px; color:var(--text-secondary); font-weight:600;">${o.items?.length || 0} product(s)</div>
+            <div style="font-size:17px; font-weight:800; color:var(--text);">₹${Math.round(o.totalAmount || 0).toLocaleString("en-IN")}</div>
           </div>
         </div>
       `).join('')}
@@ -310,18 +401,22 @@ function renderFullOrders(orders) {
   `;
 }
 
-function renderWishlistItems() {
-  const wishlist = JSON.parse(localStorage.getItem("wishlist") || "[]");
-  if (wishlist.length === 0) {
-    return `<p style="color:var(--text-muted);">Your wishlist is empty.</p>`;
+function renderWishlistItems(wishlist) {
+  if (!wishlist || wishlist.length === 0) {
+    return `
+      <div style="text-align:center; padding: 40px 20px; color:var(--text-muted);">
+        <p>Your wishlist is currently empty.</p>
+        <a href="/home.html" class="btn-gradient-v2" style="margin-top:12px; text-decoration:none;">Discover Products</a>
+      </div>
+    `;
   }
   return `
-    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:16px;">
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:18px;">
       ${wishlist.map(item => `
-        <div style="background:var(--surface-hover); border:1px solid var(--border); border-radius:var(--radius); padding:16px; text-align:center;">
-          <div style="font-weight:700; font-size:14px; margin-bottom:6px;">${item.name || 'Saved Product'}</div>
-          <div style="color:var(--accent); font-weight:800; margin-bottom:12px;">₹${item.price || 0}</div>
-          <a href="/product.html?id=${item.id}" class="btn btn-cyan" style="font-size:12px; padding:6px 12px; text-decoration:none;">View Details</a>
+        <div style="background:var(--surface-hover); border:1px solid var(--border); border-radius:var(--radius); padding:18px; text-align:center;">
+          <div style="font-weight:700; font-size:15px; margin-bottom:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.name || 'Saved Product'}</div>
+          <div style="color:#06b6d4; font-size:16px; font-weight:800; margin-bottom:14px;">₹${item.price || 0}</div>
+          <a href="/product.html?id=${item.id}" class="btn-gradient-v2" style="font-size:12px; padding:8px 16px; text-decoration:none; width:100%; justify-content:center;">View Details</a>
         </div>
       `).join('')}
     </div>
@@ -329,8 +424,7 @@ function renderWishlistItems() {
 }
 
 function bindEvents() {
-  // Tab switching
-  const navBtns = document.querySelectorAll(".profile-nav-btn[data-tab]");
+  const navBtns = document.querySelectorAll(".profile-v2-nav-item[data-tab]");
   const tabPanes = {
     overview: document.getElementById("tab-overview"),
     orders: document.getElementById("tab-orders"),
@@ -359,13 +453,12 @@ function bindEvents() {
     });
   });
 
-  // Quick Action Cards
-  document.getElementById("quickWishlistCard")?.addEventListener("click", () => switchTab("wishlist"));
-  document.getElementById("quickSettingsCard")?.addEventListener("click", () => switchTab("settings"));
-  document.getElementById("editAvatarBtn")?.addEventListener("click", () => switchTab("settings"));
+  // Quick Action Tiles Navigation
+  document.getElementById("quickWishlistTile")?.addEventListener("click", () => switchTab("wishlist"));
+  document.getElementById("quickSettingsTile")?.addEventListener("click", () => switchTab("settings"));
   document.getElementById("viewAllOrdersLink")?.addEventListener("click", () => switchTab("orders"));
 
-  // Logout button
+  // Logout Button
   document.getElementById("logoutBtn")?.addEventListener("click", async () => {
     await doSignOut();
     showToast("Logged out successfully", "info");
@@ -382,14 +475,15 @@ function bindEvents() {
 
       if (newName) {
         localStorage.setItem("user_profile_name", newName);
-        document.getElementById("sidebarName").textContent = newName;
-        document.getElementById("sidebarAvatar").textContent = newName.slice(0, 2).toUpperCase();
+        document.getElementById("heroName").textContent = newName;
+        const initial = newName.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
+        document.getElementById("heroAvatar").textContent = initial;
       }
       if (newPhone) {
         localStorage.setItem("user_profile_phone", newPhone);
       }
 
-      showToast("Profile information saved successfully!", "success");
+      showToast("Personal details updated successfully!", "success");
     });
   }
 
@@ -421,7 +515,7 @@ function bindEvents() {
       updateBtn.disabled = false;
       updateBtn.innerHTML = `
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        <span>Update Password</span>
+        <span>Update Security Password</span>
       `;
 
       if (res.success) {
