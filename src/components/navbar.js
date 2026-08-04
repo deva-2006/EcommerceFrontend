@@ -553,46 +553,7 @@ function wireGlobalSearch() {
 async function renderSubNav() {
   const existing = document.getElementById("subNav");
   if (existing) existing.remove();
-
-  const path = window.location.pathname;
-  const isHome = path === "/" || path === "/home.html" || path === "/index.html";
-
-  // Category Sub-Nav bar must ONLY show on Home page
-  if (!isHome) {
-    document.body.classList.remove("has-subnav");
-    return;
-  }
-
-  document.body.classList.add("has-subnav");
-
-  let categories = [];
-  try {
-    const res = await getProductsCached();
-    const products = (res.data || []).filter(Boolean);
-    const set = new Set();
-    for (const p of products) {
-      if (p.category) set.add(p.category);
-    }
-    categories = Array.from(set).sort();
-  } catch {
-    categories = [];
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const activeCategory = params.get("category") || "";
-
-  let links = `<a href="/home.html" class="sub-nav-link${!activeCategory ? " active" : ""}">For You</a>`;
-  for (const cat of categories) {
-    const enc = encodeURIComponent(cat);
-    const active = activeCategory === cat ? " active" : "";
-    links += `<a href="/home.html?category=${enc}" class="sub-nav-link${active}">${cat}</a>`;
-  }
-
-  const nav = document.createElement("nav");
-  nav.className = "sub-nav";
-  nav.id = "subNav";
-  nav.innerHTML = `<div class="sub-nav-inner">${links}</div>`;
-  document.body.prepend(nav);
+  document.body.classList.remove("has-subnav");
 }
 
 export function updateCartBadge(count) {
