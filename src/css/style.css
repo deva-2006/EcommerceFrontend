@@ -4615,11 +4615,68 @@ body:has(.admin-layout) {
 .strength-med { background: var(--warning); width: 66%; }
 .strength-strong { background: var(--success); width: 100%; }
 
-.category-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+/* ── Category Chips Strip ── */
+.category-chips-strip {
+  position: relative;
+  width: 100%;
+}
+
+/* Fade edges — masks scroll position visually */
+.category-chips-strip::before,
+.category-chips-strip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  width: 48px;
+  z-index: 2;
+  pointer-events: none;
+}
+.category-chips-strip::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+.category-chips-strip::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg), transparent);
+}
+
+.category-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* IE/Edge */
+}
 .category-chips::-webkit-scrollbar { display: none; }
-.chip { padding: 7px 16px; border-radius: var(--radius-full); background: var(--surface); border: 1px solid var(--border); cursor: pointer; white-space: nowrap; font-size: 13px; font-weight: 500; transition: all var(--transition); }
-.chip:hover { background: var(--surface-hover); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); color: var(--accent); }
-.chip.active { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); font-weight: 600; }
+
+.chip {
+  padding: 7px 18px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  flex-shrink: 0;
+  transition: all var(--transition);
+  user-select: none;
+}
+.chip:hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent);
+}
+.chip.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  font-weight: 600;
+}
 
 .product-card-wishlist {
   position: absolute;

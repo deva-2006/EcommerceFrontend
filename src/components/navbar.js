@@ -490,15 +490,44 @@ function wireGlobalSearch() {
 
   input.addEventListener("keydown", (e) => {
     const items = dropdown.querySelectorAll(".autocomplete-item");
-    if (!dropdown.classList.contains("open") || !items.length) {
-      if (e.key === "Enter" && !isHome) {
-        const q = input.value.trim();
-        if (q) {
-          window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
-        }
+    const dropdownOpen = dropdown.classList.contains("open");
+
+    if (e.key === "Escape") {
+      closeDropdown();
+      input.blur();
+      return;
+    }
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+
+      // If an item is highlighted in the dropdown, navigate to it
+      if (dropdownOpen && highlightedIndex >= 0 && items[highlightedIndex]) {
+        const id = items[highlightedIndex].dataset.id;
+        navigateToProduct(id);
+        return;
+      }
+
+      // Otherwise: close dropdown, search by query
+      closeDropdown();
+      input.blur();
+
+      const q = input.value.trim();
+      if (!q) return;
+
+      if (isHome) {
+        // On home page: update URL and fire search event
+        const url = `/home.html?q=${encodeURIComponent(q)}`;
+        window.history.replaceState(null, "", url);
+        window.dispatchEvent(new CustomEvent("search", { detail: q }));
+      } else {
+        // On other pages: navigate to home with query
+        window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
       }
       return;
     }
+
+    if (!dropdownOpen || !items.length) return;
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -506,21 +535,12 @@ function wireGlobalSearch() {
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       highlightedIndex = Math.max(highlightedIndex - 1, 0);
-    } else if (e.key === "Enter" || e.key === "Tab") {
+    } else if (e.key === "Tab") {
       if (highlightedIndex >= 0 && items[highlightedIndex]) {
         e.preventDefault();
         const id = items[highlightedIndex].dataset.id;
         navigateToProduct(id);
-      } else if (e.key === "Enter" && !isHome) {
-        const q = input.value.trim();
-        if (q) {
-          window.location.href = `/home.html?q=${encodeURIComponent(q)}`;
-        }
       }
-      return;
-    } else if (e.key === "Escape") {
-      closeDropdown();
-      input.blur();
       return;
     } else {
       return;

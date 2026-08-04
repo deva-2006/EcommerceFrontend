@@ -479,8 +479,8 @@ function renderPage(products) {
         <h2 class="section-title">Featured Products</h2>
         <p class="section-subtitle">Handpicked just for you</p>
       </div>
-      <div class="category-chips-strip" style="width:100%; overflow-x:auto; padding:4px 0 8px; -webkit-overflow-scrolling:touch;">
-        <div class="category-chips" id="wishlistCategoryChips" style="display:flex; gap:8px; flex-wrap:nowrap; width:max-content;">
+      <div class="category-chips-strip">
+        <div class="category-chips" id="wishlistCategoryChips">
           ${chipsHtml}
         </div>
       </div>
@@ -665,7 +665,22 @@ let searchDebounceTimer = null;
 window.addEventListener("search", (e) => {
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
-    renderPage(filterProducts(e.detail));
+    const q = e.detail;
+    const results = filterProducts(q);
+    if (q && results.length === 0) {
+      // Show "no products" state without re-rendering the whole page
+      const listEl = document.getElementById("productList");
+      if (listEl) {
+        listEl.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1; padding: 60px 20px;">
+            <div class="empty-state-icon" style="font-size: 40px; background: var(--surface-2); color: var(--text-muted);">🔍</div>
+            <h3 class="empty-state-title">No products found</h3>
+            <p class="empty-state-desc">No results for "<strong>${q}</strong>". Try a different keyword.</p>
+          </div>`;
+      }
+    } else {
+      renderPage(results);
+    }
   }, 250);
 });
 
