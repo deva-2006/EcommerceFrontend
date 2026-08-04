@@ -335,11 +335,21 @@ searchInput?.addEventListener("input", () => {
   renderOrders(filterOrders(searchInput.value));
 });
 
+function renderOrdersSkeleton() {
+  const card = `
+    <div class="skeleton-order-admin-card">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>`;
+  listEl.innerHTML = card.repeat(3);
+}
+
 async function loadOrders() {
-  listEl.innerHTML = `
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>`;
+  renderOrdersSkeleton();
 
   try {
     const [res, prodRes] = await Promise.all([

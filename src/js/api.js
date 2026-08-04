@@ -109,7 +109,23 @@ export function prefetchProduct(id) {
   return Promise.all([p1, p2]);
 }
 
-// Warm up Lambdas by hitting valid endpoints
+// Warm up Lambdas via unauthenticated health endpoints (work for customer and admin)
+const HEALTH_ENDPOINTS = [
+  "/health/product",
+  "/health/inventory",
+  "/health/cart",
+  "/health/order",
+  "/health/payment",
+  "/health/review"
+];
+
+export function warmUpAllServices() {
+  const lastWarmUp = sessionStorage.getItem("cache:warmup:last");
+  if (lastWarmUp && Date.now() - Number(lastWarmUp) < 60_000) return;
+  sessionStorage.setItem("cache:warmup:last", String(Date.now()));
+  HEALTH_ENDPOINTS.forEach((path) => api.get(path).catch(() => {}));
+}
+
 export function warmUpProductsService() {
   getProductsCached().catch(() => {});
 }
@@ -117,12 +133,11 @@ export function warmUpProductsService() {
 export function warmUpOtherServices() {
   api.get("/cart").catch(() => {});
   api.get("/orders").catch(() => {});
-  api.get("/reviews/health").catch(() => api.get("/reviews")).catch(() => {});
+  api.get("/inventory").catch(() => {});
 }
 
 export function warmUpLambdas() {
-  warmUpProductsService();
-  warmUpOtherServices();
+  warmUpAllServices();
 }
 
 // Keep-Alive: only runs while the page is visible (saves requests when tab is hidden)

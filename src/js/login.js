@@ -2,10 +2,11 @@ import { initTheme, toggleTheme, getTheme } from "./theme.js";
 initTheme();
 
 import { doSignIn, doResendSignUp, isAdmin, fetchUserAttributes, doSignOut } from "./auth.js";
-import { warmUpProductsService, warmUpOtherServices } from "./api.js";
+import { warmUpAllServices, warmUpOtherServices, warmUpLambdas } from "./api.js";
 
-// Fire product service health warm-up immediately before login
-warmUpProductsService();
+// Warm every service Lambda via health endpoints immediately on page load,
+// independent of whether the user signs in as customer or admin.
+warmUpAllServices();
 
 const themeBtn = document.getElementById("themeToggle");
 themeBtn.textContent = getTheme() === "dark" ? "Light mode" : "Dark mode";
@@ -71,6 +72,9 @@ adminTab.addEventListener("click", () => {
   adminTab.classList.add("active");
   customerTab.classList.remove("active");
   signupLink.style.display = "none";
+  // Warm every service lambda the moment the user picks Admin login so the
+  // dashboard renders fast right after sign-in.
+  warmUpLambdas();
 });
 
 const loginForm = document.getElementById("loginForm");
