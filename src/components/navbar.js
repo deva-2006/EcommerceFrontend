@@ -149,7 +149,6 @@ export async function renderNavbar(containerId) {
           <ul class="nav-links">
             <li><a href="/home.html" ${path === "/home.html" ? 'class="active"' : ""}>Home</a></li>
             <li><a href="/orders.html" ${path === "/orders.html" ? 'class="active"' : ""}>Orders</a></li>
-            <li><a href="/profile.html" ${path === "/profile.html" ? 'class="active"' : ""}>Profile</a></li>
           </ul>
           <div class="nav-search-wrapper">
             <div class="product-autocomplete">
@@ -162,25 +161,31 @@ export async function renderNavbar(containerId) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
               <span class="nav-cart-badge" id="cartBadge" style="display:inline-flex;">0</span>
             </a>
-            <div class="nav-user">
-              <span class="nav-user-avatar" id="mobileProfileTrigger">${cachedInitial}</span>
-              <span class="nav-user-email" id="navUserEmail">${cachedEmail}</span>
+            <div class="nav-user-dropdown-wrapper">
+              <button class="nav-user-avatar-btn" id="mobileProfileTrigger" title="Account Menu">
+                <span class="nav-user-avatar" id="navUserAvatarCircle">${cachedInitial}</span>
+                <span class="nav-user-email" id="navUserEmail">${cachedEmail}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="nav-user-dropdown-menu" id="mobileProfileDropdown">
+                <div class="dropdown-user-header">
+                  <div class="dropdown-user-name" id="dropdownUserEmail">${cachedEmail || 'My Account'}</div>
+                  <div class="dropdown-user-label">Account Menu</div>
+                </div>
+                <a href="/profile.html" class="dropdown-item">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span>My Profile</span>
+                </a>
+                <button id="logoutBtn" class="dropdown-item logout-item" style="width:100%; border:none; background:none; text-align:left; cursor:pointer;">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
-            <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
             <button id="themeToggle" class="btn btn-ghost btn-sm" aria-label="Toggle Theme">${getTheme() === "dark" ? "Light" : "Dark"}</button>
           </nav>
         </div>
       </header>
-      <div class="mobile-profile-dropdown" id="mobileProfileDropdown">
-        <a href="/profile.html" class="mobile-profile-dropdown-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Profile
-        </a>
-        <button id="mobileLogoutBtn" class="mobile-profile-dropdown-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          Sign Out
-        </button>
-      </div>
       <div class="mobile-search-area">
         <div class="product-autocomplete">
           <input class="nav-search" id="mobileNavSearchInput" placeholder="Search products..." autocomplete="off" />
@@ -235,10 +240,12 @@ export async function renderNavbar(containerId) {
 
   cacheEmail(email);
 
-  const avatar = container.querySelector("#mobileProfileTrigger");
+  const avatar = container.querySelector("#navUserAvatarCircle");
   if (avatar) avatar.textContent = initial;
   const emailEl = container.querySelector("#navUserEmail");
   if (emailEl) emailEl.textContent = email;
+  const dropEmail = container.querySelector("#dropdownUserEmail");
+  if (dropEmail) dropEmail.textContent = email;
 }
 
 function wireLogout() {
