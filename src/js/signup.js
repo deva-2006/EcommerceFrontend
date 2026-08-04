@@ -43,7 +43,10 @@ passwordInput?.addEventListener("input", () => {
   }
 });
 
-document.getElementById("signupBtn").addEventListener("click", async () => {
+const signupForm = document.getElementById("signupForm");
+
+async function handleSignupSubmit(e) {
+  if (e) e.preventDefault();
   msg.textContent = "";
   const email = emailInput.value.trim();
   const password = passwordInput.value;
@@ -54,7 +57,12 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
     return;
   }
 
+  const signupBtn = document.getElementById("signupBtn");
+  if (signupBtn) signupBtn.disabled = true;
+
   const result = await doSignUp(email, password);
+
+  if (signupBtn) signupBtn.disabled = false;
 
   if (result.success) {
     msg.textContent = "Signup successful! Check your email for a code.";
@@ -70,4 +78,8 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
     msg.textContent = result.error;
     msg.className = "error";
   }
-});
+}
+
+if (signupForm) {
+  signupForm.addEventListener("submit", handleSignupSubmit);
+}

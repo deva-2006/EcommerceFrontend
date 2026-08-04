@@ -73,7 +73,10 @@ adminTab.addEventListener("click", () => {
   signupLink.style.display = "none";
 });
 
-document.getElementById("loginBtn").addEventListener("click", async () => {
+const loginForm = document.getElementById("loginForm");
+
+async function handleLoginSubmit(e) {
+  if (e) e.preventDefault();
   msg.textContent = "";
   const email = emailInput.value.trim();
   const password = passwordInput.value;
@@ -149,11 +152,8 @@ document.getElementById("loginBtn").addEventListener("click", async () => {
   setTimeout(() => {
     window.location.href = admin ? "/admin/dashboard.html" : "/home.html";
   }, 600);
-});
+}
 
-// Submit on enter
-passwordInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') {
-    document.getElementById("loginBtn").click();
-  }
-});
+if (loginForm) {
+  loginForm.addEventListener("submit", handleLoginSubmit);
+}

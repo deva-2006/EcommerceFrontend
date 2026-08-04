@@ -193,6 +193,21 @@ if (backStep1Btn) {
   });
 }
 
+// Enable Enter key on shipping address to proceed to payment or place order
+const shippingAddrEl = document.getElementById("shippingAddress");
+if (shippingAddrEl) {
+  shippingAddrEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (!step1El.classList.contains("hidden")) {
+        nextStep2Btn.click();
+      } else {
+        placeOrderBtn.click();
+      }
+    }
+  });
+}
+
 let currentOrder = null;
 
 document.querySelectorAll(".payment-option").forEach((opt) => {

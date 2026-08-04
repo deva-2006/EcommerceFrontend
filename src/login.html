@@ -20,34 +20,36 @@
       </div>
 
       <div class="toggle">
-        <button id="customerTab" class="active">Customer</button>
-        <button id="adminTab">Admin</button>
+        <button id="customerTab" class="active" type="button">Customer</button>
+        <button id="adminTab" type="button">Admin</button>
       </div>
 
-      <div class="form-group">
-        <label class="form-label" for="email">Email address</label>
-        <input type="email" id="email" class="form-input" placeholder="you@example.com" autocomplete="email" />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="password">Password</label>
-        <div style="position: relative;">
-          <input type="password" id="password" class="form-input" placeholder="Enter your password" autocomplete="current-password" style="padding-right: 40px;" />
-          <button type="button" id="passwordToggle" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);">
-            <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
+      <form id="loginForm" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="email">Email address</label>
+          <input type="email" id="email" name="email" class="form-input" placeholder="you@example.com" autocomplete="email" required />
         </div>
-      </div>
 
-      <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <input type="checkbox" id="rememberMe" />
-          <label for="rememberMe" style="font-size:14px;color:var(--text-secondary);cursor:pointer;">Remember me</label>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div style="position: relative;">
+            <input type="password" id="password" name="password" class="form-input" placeholder="Enter your password" autocomplete="current-password" style="padding-right: 40px;" required />
+            <button type="button" id="passwordToggle" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);">
+              <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
-        <a href="#" id="forgotPasswordBtn" style="font-size:13px;color:var(--accent);text-decoration:none;">Forgot password?</a>
-      </div>
 
-      <button id="loginBtn" class="btn btn-primary btn-block btn-lg mt-1">Sign In</button>
+        <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="rememberMe" name="rememberMe" />
+            <label for="rememberMe" style="font-size:14px;color:var(--text-secondary);cursor:pointer;">Remember me</label>
+          </div>
+          <a href="#" id="forgotPasswordBtn" style="font-size:13px;color:var(--accent);text-decoration:none;">Forgot password?</a>
+        </div>
+
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-block btn-lg mt-1">Sign In</button>
+      </form>
 
       <p id="msg" class="mt-2"></p>
 
