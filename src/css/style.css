@@ -6594,6 +6594,223 @@ html, body {
   overflow: hidden;
 }
 
+/* --- Review Card (Product Level Overhaul) --- */
+.rv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  transition: all var(--transition-slow);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.rv-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  transform: translateY(-2px);
+}
+
+/* Product Header Bar */
+.rv-product-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+
+.rv-product-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rv-product-img {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.rv-product-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rv-product-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--transition);
+}
+
+.rv-product-title:hover {
+  color: var(--accent);
+}
+
+.rv-product-sku {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.rv-product-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Customer Feedback Body */
+.rv-card-content {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rv-user-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rv-user-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rv-card-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex-shrink: 0;
+  border: 2px solid transparent;
+}
+
+.rv-user-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rv-card-username {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.rv-card-verified {
+  font-size: 0.68rem;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid color-mix(in srgb, var(--success) 20%, transparent);
+}
+
+.rv-rating-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rv-card-stars {
+  display: flex;
+  gap: 2px;
+}
+
+.rv-card-star {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.rv-card-rating-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 12px;
+  border-radius: var(--radius-full);
+}
+
+.rv-card-date {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.rv-comment-box {
+  margin-top: 2px;
+}
+
+.rv-card-comment {
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.6;
+  padding: 14px 18px;
+  background: var(--surface-2);
+  border-radius: var(--radius-lg);
+  border-left: 4px solid var(--accent);
+  font-style: italic;
+  margin: 0;
+}
+
+.rv-card-delete {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all var(--transition);
+}
+
+.rv-card-delete:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.15);
+}
+
+/* Card accent top border per rating */
+.rv-card[data-rating="5"] { border-top: 3px solid #10b981; }
+.rv-card[data-rating="4"] { border-top: 3px solid #84cc16; }
+.rv-card[data-rating="3"] { border-top: 3px solid #eab308; }
+.rv-card[data-rating="2"] { border-top: 3px solid #f97316; }
+.rv-card[data-rating="1"] { border-top: 3px solid #ef4444; }
+
 .quick-tile-v2::after {
   content: '';
   position: absolute;

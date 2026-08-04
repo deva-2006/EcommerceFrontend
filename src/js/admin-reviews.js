@@ -93,7 +93,12 @@ function renderReviews(reviews) {
 
   listEl.innerHTML = reviews
     .map((r) => {
-      const pName = productsMap[r.productId] || r.productId || "Product";
+      const prod = typeof productsMap[r.productId] === "object" ? productsMap[r.productId] : null;
+      const pName = prod ? prod.name : (typeof productsMap[r.productId] === "string" ? productsMap[r.productId] : (r.productId || "Product"));
+      
+      const prodImgs = prod?.imageUrls?.length ? prod.imageUrls : prod?.imageUrl ? [prod.imageUrl] : [];
+      const prodImg = prodImgs[0] || "/placeholder.svg";
+
       const dateStr = r.createdAt
         ? new Date(r.createdAt).toLocaleDateString("en-IN", {
             day: "numeric",
@@ -106,32 +111,53 @@ function renderReviews(reviews) {
 
       return `
         <div class="rv-card" data-review-id="${r.reviewId}" data-rating="${r.rating}">
-          <div class="rv-card-header">
-            <div class="rv-card-user">
-              <div class="rv-card-avatar" style="background:linear-gradient(135deg, ${rc.gradient}); color:${rc.main}; border-color:${rc.main}33;">
-                ${initial}
-              </div>
-              <div class="rv-card-user-info">
-                <div class="rv-card-user-row">
-                  <span class="rv-card-username">${r.userName || "Customer"}</span>
-                  ${r.verifiedBuyer ? `<span class="rv-card-verified">✓ Verified</span>` : ""}
-                </div>
-                <a href="/product.html?id=${r.productId}" target="_blank" class="rv-card-product">${pName}</a>
+          <!-- Top Product Level Banner -->
+          <div class="rv-product-header">
+            <div class="rv-product-info">
+              <img src="${prodImg}" alt="${pName}" class="rv-product-img" onerror="this.src='/placeholder.svg'" />
+              <div class="rv-product-meta">
+                <a href="/product.html?id=${r.productId}" target="_blank" class="rv-product-title">${pName}</a>
+                <span class="rv-product-sku">Product ID: #${r.productId.substring(0, 12)}</span>
               </div>
             </div>
-            <button class="rv-card-delete delete-review-btn" data-id="${r.reviewId}" title="Delete Review">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-            </button>
+            <div class="rv-product-actions">
+              <a href="/product.html?id=${r.productId}" target="_blank" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:12px; font-weight:600; gap:4px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                View Product
+              </a>
+              <button class="rv-card-delete delete-review-btn" data-id="${r.reviewId}" title="Delete Review">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              </button>
+            </div>
           </div>
-          <div class="rv-card-body">
-            <div class="rv-card-rating-row">
-              ${renderStars(r.rating)}
-              <span class="rv-card-rating-badge" style="color:${rc.main}; background:${rc.soft}; border:1px solid ${rc.main}22;">
-                ${r.rating}.0
-              </span>
-              <span class="rv-card-date">${dateStr}</span>
+
+          <!-- Bottom Customer Feedback Details -->
+          <div class="rv-card-content">
+            <div class="rv-user-bar">
+              <div class="rv-user-details">
+                <div class="rv-card-avatar" style="background:linear-gradient(135deg, ${rc.gradient}); color:${rc.main}; border-color:${rc.main}33;">
+                  ${initial}
+                </div>
+                <div>
+                  <div class="rv-card-user-row">
+                    <span class="rv-card-username">${r.userName || "Verified Buyer"}</span>
+                    ${r.verifiedBuyer !== false ? `<span class="rv-card-verified">✓ Verified Buyer</span>` : ""}
+                  </div>
+                  <span class="rv-card-date">${dateStr}</span>
+                </div>
+              </div>
+
+              <div class="rv-rating-badge-group">
+                ${renderStars(r.rating)}
+                <span class="rv-card-rating-badge" style="color:${rc.main}; background:${rc.soft}; border:1px solid ${rc.main}33;">
+                  ${r.rating}.0 / 5.0
+                </span>
+              </div>
             </div>
-            <p class="rv-card-comment">"${r.comment || "No comment left."}"</p>
+
+            <div class="rv-comment-box">
+              <p class="rv-card-comment">"${r.comment || "No comment left."}"</p>
+            </div>
           </div>
         </div>
       `;
@@ -277,7 +303,7 @@ async function loadData() {
     productSelect.innerHTML = `<option value="all">All Products (${products.length})</option>`;
 
     products.forEach((p) => {
-      productsMap[p.productId] = p.name;
+      productsMap[p.productId] = p;
       const opt = document.createElement("option");
       opt.value = p.productId;
       opt.textContent = p.name;
