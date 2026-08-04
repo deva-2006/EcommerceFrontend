@@ -554,12 +554,14 @@ async function renderSubNav() {
 
   const path = window.location.pathname;
   const isHome = path === "/" || path === "/home.html" || path === "/index.html";
-  const isProductDetail = path === "/product.html";
 
-  // Category Sub-Nav bar must ONLY show on Products Page (home) and Individual Product page
-  if (!isHome && !isProductDetail) {
+  // Category Sub-Nav bar must ONLY show on Home page
+  if (!isHome) {
+    document.body.classList.remove("has-subnav");
     return;
   }
+
+  document.body.classList.add("has-subnav");
 
   let categories = [];
   try {
@@ -581,8 +583,7 @@ async function renderSubNav() {
   for (const cat of categories) {
     const enc = encodeURIComponent(cat);
     const active = activeCategory === cat ? " active" : "";
-    const href = isHome ? `?category=${enc}` : `/home.html?category=${enc}`;
-    links += `<a href="${href}" class="sub-nav-link${active}">${cat}</a>`;
+    links += `<a href="/home.html?category=${enc}" class="sub-nav-link${active}">${cat}</a>`;
   }
 
   const nav = document.createElement("nav");
