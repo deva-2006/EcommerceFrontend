@@ -275,44 +275,56 @@ function renderProductGrid(products) {
 async function fetchAndApplyLiveRatings() {
   if (!allProducts || allProducts.length === 0) return;
   const idsToFetch = allProducts.map(p => p.productId).filter(id => id && !_reviewCache[id]);
+  
   if (idsToFetch.length > 0) {
-    await Promise.all(idsToFetch.slice(0, 15).map(async (id) => {
-      try {
-        const res = await api.get(`/reviews/product/${id}/summary`);
-        if (res && res.data) {
-          _reviewCache[id] = res.data;
-        }
-      } catch {}
-    }));
+    // Fetch in small batches of 3 to avoid 503 Lambda cold-start throttling
+    const batchSize = 3;
+    for (let i = 0; i < idsToFetch.length; i += batchSize) {
+      const batch = idsToFetch.slice(i, i + batchSize);
+      await Promise.all(batch.map(async (id) => {
+        try {
+          const res = await api.get(`/reviews/product/${id}/summary`);
+          if (res && res.data) {
+            _reviewCache[id] = res.data;
+          }
+        } catch {}
+      }));
+      // Tiny 100ms pause between batches
+      if (i + batchSize < idsToFetch.length) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+    }
   }
+
   allProducts.forEach(p => {
     const cardEl = contentEl.querySelector(`.product-card[data-product-id="${p.productId}"]`);
     if (!cardEl) return;
     const summary = _reviewCache[p.productId];
-    if (summary && typeof summary.totalReviews === "number" && summary.totalReviews > 0) {
-      let ratingEl = cardEl.querySelector(".product-card-rating");
-      if (!ratingEl) {
-        const bodyEl = cardEl.querySelector(".product-card-body");
-        if (bodyEl) {
-          const descEl = bodyEl.querySelector(".product-card-desc");
-          ratingEl = document.createElement("div");
-          ratingEl.className = "product-card-rating";
-          if (descEl) descEl.after(ratingEl);
-          else bodyEl.appendChild(ratingEl);
-        }
+    
+    let ratingEl = cardEl.querySelector(".product-card-rating");
+    if (!ratingEl) {
+      const bodyEl = cardEl.querySelector(".product-card-body");
+      if (bodyEl) {
+        const descEl = bodyEl.querySelector(".product-card-desc");
+        ratingEl = document.createElement("div");
+        ratingEl.className = "product-card-rating";
+        if (descEl) descEl.after(ratingEl);
+        else bodyEl.appendChild(ratingEl);
       }
-      if (ratingEl) {
-        const avg = summary.averageRating;
-        const total = summary.totalReviews;
-        let stars = "";
-        for (let i = 1; i <= 5; i++) {
-          stars += `<span style="color:${i <= Math.floor(avg) ? "#f59e0b" : "var(--border)"}; font-size:13px;">★</span>`;
-        }
-        ratingEl.innerHTML = `
-          <div class="product-card-rating-stars">${stars}</div>
-          <span class="product-card-rating-count" style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-left:4px;">${avg.toFixed(1)} (${total})</span>
-        `;
+    }
+    
+    if (ratingEl) {
+      const total = summary?.totalReviews || 0;
+      const avg = summary?.averageRating || 0;
+      let stars = "";
+      for (let i = 1; i <= 5; i++) {
+        stars += `<span style="color:${i <= Math.floor(avg) ? "#f59e0b" : "var(--border, #e2e8f0)"}; font-size:13px;">★</span>`;
       }
+      const countLabel = total > 0 ? `${avg.toFixed(1)} (${total})` : `<span style="color:var(--text-muted); font-weight:500;">New</span>`;
+      ratingEl.innerHTML = `
+        <div class="product-card-rating-stars" style="display:inline-flex; align-items:center;">${stars}</div>
+        <span class="product-card-rating-count" style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-left:4px;">${countLabel}</span>
+      `;
     }
   });
 }
