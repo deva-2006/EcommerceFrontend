@@ -582,8 +582,8 @@ if (!productId) {
   }
 
   function updateProductControls(p, stockQty, cartItems) {
-    p._currentStockQty = stockQty;
-    const inStock = stockQty !== null && stockQty !== undefined ? stockQty > 0 : false;
+    if (typeof stockQty === "number") p._currentStockQty = stockQty;
+    const inStock = stockQty !== null && stockQty !== undefined ? stockQty > 0 : true;
     const cartItem = cartItems.find((ci) => ci.productId === productId);
     const inCart = !!cartItem;
     const cartQty = cartItem ? cartItem.quantity : 0;
@@ -597,9 +597,6 @@ if (!productId) {
       } else if (stockQty > 0) {
         stockBadge.className = "product-detail-stock in-stock";
         stockText.textContent = `${stockQty} in stock`;
-      } else {
-        stockBadge.className = "product-detail-stock out-of-stock";
-        stockText.textContent = "Out of Stock";
       }
     }
 
@@ -611,7 +608,7 @@ if (!productId) {
   }
 
   function bindCartActions(p, inStock, inCart, cartQty, stockQty) {
-    const currentStock = typeof stockQty === "number" ? stockQty : (p._currentStockQty || 0);
+    const currentStock = typeof stockQty === "number" ? stockQty : (typeof p._currentStockQty === "number" ? p._currentStockQty : null);
     const addBtn = document.getElementById("addToCartBtn");
     const removeBtn = document.getElementById("removeFromCartBtn");
     const buyBtn = document.getElementById("buyNowBtn");
