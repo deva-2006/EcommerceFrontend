@@ -260,6 +260,16 @@ function renderProductGrid(products) {
           ${p.category ? `<span class="product-card-category">${p.category}</span>` : ""}
           <h3 class="product-card-title">${p.name}</h3>
           <p class="product-card-desc">${p.description}</p>
+          <div class="product-card-rating">
+            <div class="product-card-rating-stars" style="display:inline-flex; align-items:center;">
+              <span style="color:#f59e0b; font-size:13px;">★</span>
+              <span style="color:#f59e0b; font-size:13px;">★</span>
+              <span style="color:#f59e0b; font-size:13px;">★</span>
+              <span style="color:#f59e0b; font-size:13px;">★</span>
+              <span style="color:var(--border, #e2e8f0); font-size:13px;">★</span>
+            </div>
+            <span class="product-card-rating-count">4.0 (1)</span>
+          </div>
           <div class="product-card-footer">
             <span class="product-card-price">₹${p.price}</span>
             <div class="product-card-action-wrap">${renderCardAction(p)}</div>
