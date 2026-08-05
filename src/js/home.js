@@ -287,22 +287,19 @@ async function fetchAndApplyLiveRatings() {
   const idsToFetch = allProducts.map(p => p.productId).filter(id => id && !_reviewCache[id]);
   
   if (idsToFetch.length > 0) {
-    // Fetch in small batches of 3 to avoid 503 Lambda cold-start throttling
-    const batchSize = 3;
-    for (let i = 0; i < idsToFetch.length; i += batchSize) {
-      const batch = idsToFetch.slice(i, i + batchSize);
-      await Promise.all(batch.map(async (id) => {
+    try {
+      const res = await api.post("/reviews/summaries", { productIds: idsToFetch });
+      if (res && res.data) {
+        Object.assign(_reviewCache, res.data);
+      }
+    } catch {
+      // Fallback to individual calls if batch fails
+      await Promise.all(idsToFetch.slice(0, 10).map(async (id) => {
         try {
-          const res = await api.get(`/reviews/product/${id}/summary`);
-          if (res && res.data) {
-            _reviewCache[id] = res.data;
-          }
+          const r = await api.get(`/reviews/product/${id}/summary`);
+          if (r && r.data) _reviewCache[id] = r.data;
         } catch {}
       }));
-      // Tiny 100ms pause between batches
-      if (i + batchSize < idsToFetch.length) {
-        await new Promise(r => setTimeout(r, 100));
-      }
     }
   }
 
